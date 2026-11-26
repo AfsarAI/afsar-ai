@@ -4,8 +4,9 @@ import * as React from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Github, ExternalLink, ShieldCheck, Layers, Cpu, Calendar, UserCheck } from 'lucide-react';
+import { Github, ExternalLink, Calendar, UserCheck } from 'lucide-react';
 import { ProjectItem } from '@/lib/content/schema';
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer';
 
 interface ProjectModalProps {
   project: ProjectItem | null;
@@ -78,44 +79,12 @@ export function ProjectModal({ project, open, onOpenChange }: ProjectModalProps)
           )}
         </div>
 
-        {/* Rendered Content Breakdown */}
-        <div className="space-y-4 text-sm text-foreground/90 leading-relaxed font-sans">
-          {content.split('\n\n').map((paragraph, idx) => {
-            if (paragraph.startsWith('## ')) {
-              return (
-                <h3
-                  key={idx}
-                  className="text-lg font-semibold text-foreground pt-3 border-t border-border/40 flex items-center gap-2"
-                >
-                  <Layers className="h-4 w-4 text-accent" />
-                  {paragraph.replace('## ', '')}
-                </h3>
-              );
-            }
-            if (paragraph.startsWith('> ')) {
-              return (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-xl bg-surface-2/70 border-l-4 border-accent text-xs text-muted leading-relaxed"
-                >
-                  {paragraph.replace('> ', '')}
-                </div>
-              );
-            }
-            if (paragraph.startsWith('1. ') || paragraph.startsWith('- ')) {
-              return (
-                <ul key={idx} className="space-y-1.5 pl-4 list-disc text-muted">
-                  {paragraph.split('\n').map((item, i) => (
-                    <li key={i}>{item.replace(/^(\d+\.|\-)\s+/, '')}</li>
-                  ))}
-                </ul>
-              );
-            }
-            return <p key={idx}>{paragraph}</p>;
-          })}
+        {/* Rendered Markdown Content — full fidelity */}
+        <div className="text-sm text-foreground/90 leading-relaxed">
+          <MarkdownRenderer content={content} size="base" />
         </div>
 
-        {/* Footer info */}
+        {/* Footer */}
         <div className="pt-4 border-t border-border/60 flex items-center justify-between text-xs text-muted">
           <span>Source: Canonical Portfolio Knowledge Base</span>
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>

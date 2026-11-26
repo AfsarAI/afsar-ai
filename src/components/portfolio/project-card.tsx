@@ -4,8 +4,9 @@ import * as React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Github, ArrowUpRight, Cpu, Layers } from 'lucide-react';
+import { Github, ArrowUpRight } from 'lucide-react';
 import { ProjectItem } from '@/lib/content/schema';
+import { stripMarkdown } from '@/components/ui/markdown-renderer';
 
 interface ProjectCardProps {
   project: ProjectItem;
@@ -15,11 +16,19 @@ interface ProjectCardProps {
 export function ProjectCard({ project, onOpenDetails }: ProjectCardProps) {
   const { metadata, content } = project;
 
-  // Extract first problem/overview snippet
+  // Extract first meaningful prose paragraph, stripped of all Markdown tokens.
   const overviewSnippet = React.useMemo(() => {
     const lines = content.split('\n\n');
-    const firstPara = lines.find((l) => !l.startsWith('#') && !l.startsWith('>') && l.trim().length > 30);
-    return firstPara ? firstPara.slice(0, 160) + '...' : metadata.subtitle || '';
+    // Skip headings, blockquotes, and very short fragments
+    const firstPara = lines.find(
+      (l) =>
+        !l.trim().startsWith('#') &&
+        !l.trim().startsWith('>') &&
+        !l.trim().startsWith('```') &&
+        stripMarkdown(l).trim().length > 30
+    );
+    const plain = firstPara ? stripMarkdown(firstPara) : stripMarkdown(metadata.subtitle || '');
+    return plain.length > 160 ? plain.slice(0, 157) + '…' : plain;
   }, [content, metadata.subtitle]);
 
   return (
@@ -39,16 +48,13 @@ export function ProjectCard({ project, onOpenDetails }: ProjectCardProps) {
           {metadata.title}
         </CardTitle>
         {metadata.subtitle && (
-          <p className="text-xs text-muted font-medium mt-1">
-            {metadata.subtitle}
-          </p>
+          <p className="text-xs text-muted font-medium mt-1">{metadata.subtitle}</p>
         )}
       </CardHeader>
 
       <CardContent className="flex-1">
-        <p className="text-xs text-muted leading-relaxed mb-4">
-          {overviewSnippet}
-        </p>
+        {/* Clean, Markdown-free description */}
+        <p className="text-xs text-muted leading-relaxed mb-4">{overviewSnippet}</p>
 
         {/* Tech Stack Pills */}
         <div className="flex flex-wrap gap-1.5">
@@ -75,7 +81,7 @@ export function ProjectCard({ project, onOpenDetails }: ProjectCardProps) {
           onClick={() => onOpenDetails(project)}
           className="w-full gap-1.5 text-xs group-hover:border-accent/50 group-hover:bg-accent/5"
         >
-          <span>Deep Dive & Architecture</span>
+          <span>Deep Dive &amp; Architecture</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
         </Button>
 
