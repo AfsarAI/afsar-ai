@@ -26,7 +26,8 @@ The AI-Native Agentic Portfolio for **Mohd Afsar** has been fully designed, impl
   - `openExternalLink`: Launches verified external profiles.
   - Strict parameter allowlisting via Zod schemas.
 - **Frontend & Design System (`src/components/`, `src/app/`)**:
-  - Obsidian-themed dark-mode first aesthetic (`#090a0f`) with subtle emerald and cyan glows.
+  - Obsidian-themed dark-mode first aesthetic (`#090a0f`) with glassmorphic surfaces, full Markdown/GFM table/copyable code-block rendering (`MarkdownRenderer` + `CodeBlock`), and root `suppressHydrationWarning` handling for browser-extension attributes.
+  - Collapsible left session history sidebar (`ChatSidebar`) backed by zero-auth client-side `localStorage` + `IndexedDB` (`AfsarAIChatDB`) preserving multi-session transcripts, `Grounded Sources` citations, and clickable tool-action confirmation cards across reloads.
   - Hero HUD with embedded command prompt and suggested prompt pills.
   - Filterable project grid with interactive architecture modals.
   - Work timeline detailing SGBC IIT Madras internship (OpenAtlas & Stroke2D) and student mentorship.
@@ -35,7 +36,7 @@ The AI-Native Agentic Portfolio for **Mohd Afsar** has been fully designed, impl
   - Dedicated static SEO routes at `/projects/[slug]`, dynamic `sitemap.xml`, and `robots.txt`.
 - **Security & DoS Protection (`src/lib/security/`)**:
   - Sliding-window in-memory IP rate limiter (20 requests/minute per client IP).
-  - Input length cap (max 500 characters) and history depth cap (max 6 turns).
+  - Input length cap (max 500 characters) and server-validated history depth cap (max 10 turns, <= 1,200 chars each, non-system roles only).
   - Zero client-side API key exposure.
 - **Documentation Suite (`docs/`)**:
   - 20 complete engineering documents detailing PRD, HLD, LLD, AI architecture, RAG, security, testing, cost analysis, and deployment.
@@ -54,9 +55,9 @@ The AI-Native Agentic Portfolio for **Mohd Afsar** has been fully designed, impl
 ## 4. Verification & Testing Summary
 - **Content Validation (`npm run knowledge:validate`)**: 12/12 canonical files validated with 0 errors.
 - **Knowledge Indexing (`npm run knowledge:index`)**: 45 semantic chunks indexed into `data/knowledge-index.json`.
-- **Unit & Integration Tests (`npm run test`)**: 19/19 tests passed (5 test suites in Vitest).
+- **Unit & Integration Tests (`npm run test`)**: 57/57 tests passed (8 test files in Vitest).
 - **AI Evaluation Suite (`npm run test:ai`)**: 21/21 passed (100% pass rate across in-scope, out-of-scope, hallucination defense, prompt injection, and tool calling).
-- **Production Build (`npm run build`)**: Succeeded in 7.8s with 0 type errors, generating 12 static pages and a tiny 103 kB shared JS bundle.
+- **Production Build (`npm run build`)**: Succeeded with 0 type errors, generating 12 static pages and a 103 kB shared JS bundle.
 
 ---
 

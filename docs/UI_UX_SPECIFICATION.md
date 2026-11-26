@@ -12,7 +12,7 @@ The product is an **AI-Native Portfolio Assistant**:
 ## 2. Visual Design System
 
 ### 2.1 Color Palette
-- **Canvas / Background**: `#0b0d11` (Refined, deep charcoal; calm and distraction-free)
+- **Canvas / Background**: `#090a0f` (Refined deep obsidian; calm and distraction-free)
 - **Surface Elevation 1 (Panels & Message Bubbles)**: `#13161c`
 - **Surface Elevation 2 (Inputs & Cards)**: `#1a1e26`
 - **Surface Elevation 3 (Hover States & Active Pills)**: `#242934`
@@ -43,11 +43,12 @@ The product is an **AI-Native Portfolio Assistant**:
     - `[ Tell me about RedactVision Agent ]`
     - `[ What is his education? ]`
   - Discrete Explore Link: `Prefer browsing normally? Explore Portfolio ↓`
-- **Active Chat View**:
-  - Expands smoothly into full viewport chat stream.
-  - Assistant message formatting: streaming pulse cursor, markdown lists/code, copy action.
-  - Tool execution badges: `✦ Opened Projects Section`, `✦ Opened Project: RedactVision Agent`.
-  - Source citations: Clickable cards linking to the corresponding section.
+- **Active Chat View & Session Sidebar**:
+  - Collapsible `#090a0f` glassmorphic left sidebar (docked panel on desktop, slide-over drawer with backdrop on mobile) toggled via a fixed top-left control (`+ New Chat`, `Recent Chats` sorted by recency, individual session delete, and `Clear History` with confirmation).
+  - Expands smoothly into full viewport chat stream while remaining mounted across mode switches so streaming responses and persistence never drop.
+  - Assistant message formatting: streaming pulse cursor, full Markdown rendering (headings, GFM tables, blockquotes, copyable language-badged code blocks), and copy action.
+  - Tool action confirmation cards: `Opened project: RedactVision Agent`, `Navigated to Projects section`, with one-click re-trigger buttons preserved across page refreshes.
+  - Source citations: Clickable `Grounded Sources` pills persisted per session in `IndexedDB`.
   - Follow-up chips: Quick continuation options after answers.
 
 ### 3.2 Mode 2: EXPLORE PORTFOLIO (Secondary)

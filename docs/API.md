@@ -18,13 +18,15 @@ Streams assistant responses, client tool calls, and retrieved sources.
   }
   ```
 - **Validation Rules**:
-  - `message`: Required string, 1 to 500 characters.
-  - `history`: Optional array, max 6 items. Each item must have `role` (`user` | `assistant`) and `content` (string <= 500 chars).
+  - `message`: Required string, 1 to 500 characters (control characters stripped).
+  - `history`: Optional array, up to 10 most recent items. Each item must have `role` (`'user'` | `'assistant'`) and non-empty `content` (`<= 1,200` chars; `'system'` roles are dropped and control chars are stripped).
 - **Responses**:
-  - `200 OK`: `Transfer-Encoding: chunked`, `Content-Type: text/event-stream` or `application/x-ndjson`.
-    - Streams progressive text tokens.
-    - Emits structured tool calls: `__TOOL_CALL__:{"name":"openProject","arguments":{"projectId":"redactvision-agent"}}`
-    - Emits source references: `__SOURCES__:[{"title":"RedactVision Agent","url":"#projects?id=redactvision-agent","section":"Overview"}]`
+  - `200 OK`: `Transfer-Encoding: chunked`, `Content-Type: text/event-stream`.
+    - Streams SSE events (`data: <json>\n\n`):
+      - `{"type":"text","content":"..."}` (includes concise fallback summary if an LLM emits tool calls without text)
+      - `{"type":"tool_call","toolCall":{"name":"openProject","arguments":{"projectId":"redactvision-agent"}}}`
+      - `{"type":"sources","sources":[{"title":"RedactVision Agent","url":"#projects?id=redactvision-agent","section":"Overview"}]}`
+      - `{"type":"done"}`
   - `400 Bad Request`: When payload violates validation limits.
   - `429 Too Many Requests`: When client exceeds IP rate limit (20 req/min).
   - `500 Internal Server Error`: Masked generic error response.

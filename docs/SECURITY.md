@@ -66,8 +66,8 @@ The application applies validation and request-size controls before processing A
 
 ### Conversation History Restriction
 
-- Maximum conversation history: 6 turns.
-- Limits the amount of conversation context passed to the LLM.
+- Maximum conversation history: 10 turns validated server-side (up to 1,200 characters per turn, strictly `'user'` or `'assistant'` roles, with control-character stripping).
+- Limits the amount of conversation context passed to the LLM and prevents system-role history injection.
 
 ### Schema Validation
 
@@ -115,9 +115,9 @@ The assistant is not intended to execute arbitrary operating-system commands or 
 
 ### Application-Level Chat Storage
 
-- The application does not permanently store visitor chat history in its own database.
-- Chat state is maintained in client-side React state and/or `sessionStorage` during the browser session.
-- The application does not intentionally maintain a permanent database of visitor conversations.
+- The application does not permanently store visitor chat history in any server-side or external database.
+- Anonymous, device-local guest session state (`afsar_ai_guest_id`, `afsar_ai_session_meta`) is stored in `localStorage`, and multi-session conversation transcripts (including grounded citations and executed tool-action metadata) are persisted locally in the visitor's browser via `IndexedDB` (`AfsarAIChatDB`, with `localStorage` fallback).
+- Each browser/device remains strictly isolated with zero authentication required, and visitors can delete individual sessions or wipe all local history at any time.
 
 ### Third-Party LLM Processing
 
@@ -159,7 +159,7 @@ The current architecture has the following limitations:
 1. The in-memory rate limiter is not a globally synchronized distributed rate limiter.
 2. Prompt-injection filters and system instructions cannot guarantee that every malicious input will be blocked.
 3. External LLM providers process submitted requests according to their respective policies.
-4. Client-side session storage is accessible to JavaScript executing within the same browser origin.
+4. Client-side browser storage (`localStorage` and `IndexedDB`) is accessible to JavaScript executing within the same browser origin.
 5. Application-level rate limiting does not replace infrastructure-level DDoS protection.
 
 These limitations should be considered when extending the application or deploying it at a larger scale.

@@ -59,13 +59,15 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
 
 - **🤖 Grounded AI Assistant — Afsar AI:** An AI assistant designed exclusively to answer questions about my professional profile using verified portfolio information. It handles out-of-scope questions, attempts to resist prompt injection, and communicates when relevant information is unavailable.
 
-- **⚡ Agentic UI Navigation:** The assistant can interact with the portfolio interface through allowlisted actions such as `openSection`, `openProject`, `openResume`, and `openExternalLink`.
+- **💬 Zero-Auth Multi-Session Chat History:** Anonymous per-browser guest sessions stored locally using `localStorage` + `IndexedDB` (`AfsarAIChatDB`, up to 50 sessions / 200 messages per session with automatic `localStorage` fallback), preserving `Grounded Sources` citations and interactive tool-action cards across page reloads, alongside a collapsible left session sidebar (`+ New Chat`, `Recent Chats`, individual delete, and `Clear History`).
 
-- **🔍 Hybrid Retrieval-Augmented Generation (RAG):** Combines BM25 lexical ranking with dense-vector cosine similarity and Reciprocal Rank Fusion to retrieve relevant portfolio information.
+- **⚡ Agentic UI Navigation & Action Cards:** The assistant can interact with the portfolio interface through allowlisted actions (`openSection`, `openProject`, `openResume`, `openExternalLink`) and renders clickable confirmation cards with safe textual summaries even if an LLM emits tool-only turns.
+
+- **🔍 Multi-Turn Hybrid RAG:** Combines BM25 lexical ranking, dense-vector cosine similarity, Reciprocal Rank Fusion, and selective follow-up query resolution (`buildRetrievalQuery`) to retrieve relevant portfolio information across multi-turn conversations.
 
 - **🛡️ Multi-Layer Guardrails:** Includes input validation, scope classification, grounded system instructions, tool-parameter allowlists, and IP-based sliding-window rate limiting.
 
-- **🎨 Interactive Developer Interface:** Features a dark visual theme, glassmorphism-inspired panels, interactive suggestion chips, and responsive layouts.
+- **🎨 Rich Markdown & Obsidian HUD:** Features an `#090a0f` dark/glassmorphic interface, full Markdown rendering (headings, tables, blockquotes, syntax-labeled code blocks with copy-to-clipboard), interactive suggestion chips, and responsive mobile/desktop drawers.
 
 - **📄 Structured Knowledge Source:** Portfolio information is maintained in structured Markdown files under `content/`, with Zod-based schema validation.
 
@@ -101,10 +103,10 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
        │  ┌────────────────────┐  ┌────────────────────────┐  │
        │  │ UI Component Layer │  │ Server API Layer       │  │
        │  │                    │  │                        │  │
-       │  │ Hero / Command HUD │◄►│ /api/chat (Streaming)  │  │
-       │  │ Portfolio Sections │  │ /api/search            │  │
-       │  │ Chat Dialog        │  │ Hybrid RAG              │  │
-       │  │ Agent Tools        │  │ Guardrails / Limiter    │  │
+       │  │ Chat & Session HUD │◄►│ /api/chat (SSE Stream) │  │
+       │  │ Collapsible Sidebar│  │ /api/search            │  │
+       │  │ IndexedDB + LS     │  │ Multi-Turn Hybrid RAG  │  │
+       │  │ Portfolio & Tools  │  │ Guardrails / Limiter   │  │
        │  └────────────────────┘  └───────────┬────────────┘  │
        └─────────────────────────────────────┼────────────────┘
                                              │
@@ -128,7 +130,8 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
 | **RAG & Search** | Semantic Markdown Chunking, BM25 Lexical Ranking, Dense Vector Similarity, Reciprocal Rank Fusion |
 | **Validation & Schema** | Zod, Gray-Matter |
 | **Security** | In-Memory Sliding-Window Rate Limiter, Prompt Injection Filtering, Tool Parameter Allowlists |
-| **Testing** | Vitest, AI Evaluation Benchmark Suite (21 automated test cases) |
+| **Browser Persistence** | Client-side `IndexedDB` + `localStorage` (zero-auth multi-session history, citations & tool-action metadata) |
+| **Testing** | Vitest (8 suites / 57 tests), AI Evaluation Benchmark Suite (21 automated test cases) |
 | **Deployment** | Vercel |
 
 ---
@@ -261,7 +264,7 @@ Detailed technical documentation is available in the [`docs/`](docs/) directory.
 | [RAG_ARCHITECTURE.md](docs/RAG_ARCHITECTURE.md) | In-Memory Hybrid Retrieval Architecture |
 | [AGENT_TOOLS.md](docs/AGENT_TOOLS.md) | Agent Tool Specifications |
 | [GUARDRAILS.md](docs/GUARDRAILS.md) | AI Guardrails and Safety Controls |
-| [SECURITY.md](SECURITY.md) | Security Architecture and Policies |
+| [SECURITY.md](docs/SECURITY.md) | Security Architecture and Policies |
 | [DATA_MODEL.md](docs/DATA_MODEL.md) | Data Model |
 | [API.md](docs/API.md) | API Specifications |
 | [UI_UX_SPECIFICATION.md](docs/UI_UX_SPECIFICATION.md) | UI/UX Design System |

@@ -20,9 +20,10 @@ Users can move fluidly between these modes manually via the lightweight floating
             │   Primary: ASK AI       │   │  Secondary: EXPLORE     │
             │   - Minimal landing     │   │  - Featured Projects    │
             │   - Centered input      │   │  - About & Pillars      │
-            │   - Conversational flow │   │  - SGBC & Leadership    │
-            │   - Grounded citations  │   │  - IIT Madras Education │
-            │   - Follow-up chips     │   │  - Skills & Contacts    │
+            │   - Collapsible sidebar │   │  - SGBC & Leadership    │
+            │   - IndexedDB sessions  │   │  - IIT Madras Education │
+            │   - Grounded citations  │   │  - Skills & Contacts    │
+            │   - Action cards        │   │  - Markdown modals      │
             └────────────┬────────────┘   └────────────▲────────────┘
                          │                             │
                          │      ✦ Agentic Tool Calls   │
@@ -76,26 +77,26 @@ FastAPI is excellent for heavy Python machine learning pipelines (e.g. PyTorch G
 User Query
    │
    ▼
-[1] Rate Limiter (Token Bucket: 10 requests / minute / IP)
+[1] Rate Limiter (Sliding Window: 20 requests / minute / IP)
    │
    ▼
-[2] Sanitization (Strip control chars, max 500 characters)
+[2] Sanitization (Strip control chars, max 500 chars prompt, max 10 history turns <= 1200 chars)
    │
    ▼
 [3] Scope Guard (Regex classification: refuses general knowledge/coding requests)
    │
    ▼
-[4] Hybrid Retriever (BM25 token scoring + Title/Tag precision boosts)
+[4] Multi-Turn Query Builder + Hybrid Retriever (BM25 scoring + Title/Tag precision boosts)
    │
    ▼
 [5] System Prompt Builder (Injects retrieved chunks + strict zero-hallucination rules)
    │
    ▼
-[6] AI Provider Stream (Groq / Gemini / Mock)
+[6] AI Provider Stream (Groq / Gemini / Mock + tool-only text fallback)
    │
-   ├── Text Token Stream ─────────► Server-Sent Events (SSE) ──► Chat UI
-   ├── Tool Calls ────────────────► Zod Validator ─────────────► Portfolio Navigation
-   └── Grounded Source Citations ─► Deduplicated Source Chips ─► Click-to-Explore
+   ├── Text Token Stream ─────────► Server-Sent Events (SSE) ──► Chat UI + IndexedDB
+   ├── Tool Calls ────────────────► Zod Validator ─────────────► Portfolio Navigation & Action Cards
+   └── Grounded Source Citations ─► Deduplicated Source Chips ─► Persisted Click-to-Explore
 ```
 
 ### Hallucination & Scope Policies
@@ -106,8 +107,8 @@ User Query
 
 ## 4. Design System & Visual Direction
 
-The visual aesthetic was overhauled from a cyberpunk emerald/cyan glow to a **modern, calm, spacious deep neutral system**:
-- **Canvas**: `#0b0d11` (rich dark charcoal)
+The visual aesthetic uses a **modern, calm, spacious deep obsidian system**:
+- **Canvas**: `#090a0f` (deep obsidian)
 - **Surfaces**: `#13161c` (panels), `#1a1e26` (inputs/cards), `#242934` (hover/active)
 - **Borders**: `#222733` (subtle dividers), `#323846` (interactive hover)
 - **Typography**: Clean sans-serif with high contrast (`#f3f4f6` text, `#949ca8` muted)

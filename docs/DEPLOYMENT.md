@@ -14,17 +14,16 @@ Follow this step-by-step guide to deploy the AI-Native Agentic Portfolio to **Ve
 ## 2. Push Code to GitHub
 Initialize and push the repository to GitHub:
 ```bash
-git init
 git add .
-git commit -m "feat: complete AI-native agentic portfolio for Mohd Afsar"
-gh repo create AfsarAI/AfsarPortfolio --public --source=. --remote=origin --push
+git commit -m "feat: update AI-native agentic portfolio"
+git push origin main
 ```
 
 ---
 
 ## 3. Deploy on Vercel
 1. Log in to [Vercel Dashboard](https://vercel.com/dashboard).
-2. Click **"Add New Project"** and select your repository: `AfsarAI/AfsarPortfolio`.
+2. Click **"Add New Project"** and select your repository: `AfsarAI/afsar-ai`.
 3. In **Build & Development Settings**:
    - Framework Preset: `Next.js`
    - Root Directory: `./`
@@ -47,10 +46,12 @@ gh repo create AfsarAI/AfsarPortfolio --public --source=. --remote=origin --push
 Once the build completes:
 1. Visit your live `.vercel.app` URL.
 2. Verify the AI Chat:
-   - Ask: *"Who is Afsar?"* -> Check that grounded response streams back with citations.
-   - Ask: *"Open his projects"* -> Check that the UI scrolls/navigates to projects.
+   - Ask: *"Who is Afsar?"* -> Check that grounded response streams back with `Grounded Sources` citations.
+   - Ask: *"Tell me about RedactVision Agent"* followed by *"What tech stack did he use in that project?"* -> Check multi-turn follow-up context and tool action cards.
+   - Ask: *"Open his projects"* -> Check that the UI navigates to projects and persists the tool confirmation card.
    - Ask: *"Who is the president of France?"* -> Check that the out-of-scope refusal triggers.
-3. Check mobile view on your smartphone to ensure zero horizontal overflow and responsive chat HUD.
+   - Refresh the page -> Check that the active session, `Grounded Sources` pills, tool-action cards, and left `Recent Chats` sidebar restore cleanly with zero hydration warnings.
+3. Check mobile view on your smartphone to ensure zero horizontal overflow, responsive slide-over session drawer, and clean chat HUD.
 
 ---
 
@@ -75,8 +76,8 @@ Whenever you want to add a project, skill, or achievement:
 
 ---
 
-## 8. Troubleshooting Common Deployment Failures
-- **Build fails on type check**: Run `npm run build` locally first to catch any TypeScript errors.
+## 8. Troubleshooting Common Deployment & Local Build Failures
+- **Build fails on type check**: Stop any running `npm run dev` server first (so `.next/` is not overwritten concurrently), then run `rm -rf .next && npm run build` locally to verify TypeScript and Next.js compilation cleanly.
 - **AI returns "Something went wrong"**: Verify that `GROQ_API_KEY` is set in Vercel Environment Variables and that the key is valid on [console.groq.com](https://console.groq.com).
 - **Tool calls not firing**: Verify that the browser console has no JavaScript errors and that the active model supports structured outputs.
 
