@@ -9,7 +9,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#0b0d11',
+        background: '#090a0f',
         foreground: '#f3f4f6',
         muted: '#949ca8',
         subtle: '#636b79',

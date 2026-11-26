@@ -1,6 +1,7 @@
 import { AIProvider, ChatMessage, GenerateStreamOptions } from './provider-interface';
 import { PORTFOLIO_TOOLS } from '../agent/tools';
 import { validateToolCall } from '../agent/tool-validator';
+import { buildToolFallbackSummary, ToolCallPayload } from '../agent/tool-metadata';
 
 export class GroqProvider implements AIProvider {
   public readonly name = 'groq';
@@ -57,11 +58,13 @@ export class GroqProvider implements AIProvider {
 
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
-    let accumulatedToolCalls: Array<{ name: string; argsString: string }> = [];
+    const accumulatedToolCalls: Array<{ name: string; argsString: string }> = [];
 
     return new ReadableStream<Uint8Array>({
       async start(controller) {
         let buffer = '';
+        let accumulatedText = '';
+        const emittedToolCalls: ToolCallPayload[] = [];
 
         try {
           while (true) {
@@ -82,6 +85,7 @@ export class GroqProvider implements AIProvider {
                   const delta = json.choices?.[0]?.delta;
 
                   if (delta?.content) {
+                    accumulatedText += delta.content;
                     const payload = JSON.stringify({ type: 'text', content: delta.content });
                     controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
                   }
@@ -112,15 +116,26 @@ export class GroqProvider implements AIProvider {
             if (tc && tc.name) {
               const validated = validateToolCall(tc.name, tc.argsString);
               if (validated.valid && validated.call) {
+                const callPayload: ToolCallPayload = {
+                  name: validated.call.name,
+                  arguments: validated.call.arguments as Record<string, unknown>,
+                };
+                emittedToolCalls.push(callPayload);
                 const toolPayload = JSON.stringify({
                   type: 'tool_call',
-                  toolCall: {
-                    name: validated.call.name,
-                    arguments: validated.call.arguments,
-                  },
+                  toolCall: callPayload,
                 });
                 controller.enqueue(encoder.encode(`data: ${toolPayload}\n\n`));
               }
+            }
+          }
+
+          // Guarantee non-empty text summary when LLM emitted only tool calls
+          if (!accumulatedText.trim() && emittedToolCalls.length > 0) {
+            const summary = buildToolFallbackSummary(emittedToolCalls);
+            if (summary) {
+              const fallbackPayload = JSON.stringify({ type: 'text', content: summary });
+              controller.enqueue(encoder.encode(`data: ${fallbackPayload}\n\n`));
             }
           }
 

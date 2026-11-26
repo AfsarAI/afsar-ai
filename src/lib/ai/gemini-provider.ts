@@ -1,6 +1,7 @@
 import { AIProvider, ChatMessage, GenerateStreamOptions } from './provider-interface';
 import { PORTFOLIO_TOOLS } from '../agent/tools';
 import { validateToolCall } from '../agent/tool-validator';
+import { buildToolFallbackSummary, ToolCallPayload } from '../agent/tool-metadata';
 
 export class GeminiProvider implements AIProvider {
   public readonly name = 'gemini';
@@ -65,6 +66,8 @@ export class GeminiProvider implements AIProvider {
     return new ReadableStream<Uint8Array>({
       async start(controller) {
         let buffer = '';
+        let accumulatedText = '';
+        const emittedToolCalls: ToolCallPayload[] = [];
 
         try {
           while (true) {
@@ -85,18 +88,21 @@ export class GeminiProvider implements AIProvider {
 
                   for (const part of parts) {
                     if (part.text) {
+                      accumulatedText += part.text;
                       const payload = JSON.stringify({ type: 'text', content: part.text });
                       controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
                     }
                     if (part.functionCall) {
                       const validated = validateToolCall(part.functionCall.name, part.functionCall.args);
                       if (validated.valid && validated.call) {
+                        const callPayload: ToolCallPayload = {
+                          name: validated.call.name,
+                          arguments: validated.call.arguments as Record<string, unknown>,
+                        };
+                        emittedToolCalls.push(callPayload);
                         const toolPayload = JSON.stringify({
                           type: 'tool_call',
-                          toolCall: {
-                            name: validated.call.name,
-                            arguments: validated.call.arguments,
-                          },
+                          toolCall: callPayload,
                         });
                         controller.enqueue(encoder.encode(`data: ${toolPayload}\n\n`));
                       }
@@ -106,6 +112,15 @@ export class GeminiProvider implements AIProvider {
                   // Ignore JSON parse error on incomplete chunks
                 }
               }
+            }
+          }
+
+          // Guarantee non-empty text summary when LLM emitted only tool calls
+          if (!accumulatedText.trim() && emittedToolCalls.length > 0) {
+            const summary = buildToolFallbackSummary(emittedToolCalls);
+            if (summary) {
+              const fallbackPayload = JSON.stringify({ type: 'text', content: summary });
+              controller.enqueue(encoder.encode(`data: ${fallbackPayload}\n\n`));
             }
           }
 

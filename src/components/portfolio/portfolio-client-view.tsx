@@ -11,8 +11,13 @@ import { SkillsSection } from './skills-section';
 import { ContactSection } from './contact-section';
 import { Footer } from './footer';
 import { ChatContainer } from '@/components/ai/chat-container';
-import { Sparkles, Compass } from 'lucide-react';
+import { Sparkles, Compass, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  getSessionMeta,
+  getSidebarPreference,
+  setSidebarPreference,
+} from '@/lib/chat-storage';
 
 interface PortfolioClientViewProps {
   projects: ProjectItem[];
@@ -23,6 +28,36 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
   const [activeProjectId, setActiveProjectId] = React.useState<string | null>(null);
   const [highlightedSection, setHighlightedSection] = React.useState<string | null>(null);
   const [actionNotification, setActionNotification] = React.useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+
+  // Determine initial sidebar visibility on desktop (respect user preference;
+  // stay collapsed on mobile or when visitor has no saved sessions yet)
+  React.useEffect(() => {
+    const isDesktop = window.innerWidth >= 1024;
+    if (!isDesktop) return;
+
+    const pref = getSidebarPreference();
+    if (pref !== null) {
+      setSidebarOpen(pref);
+      return;
+    }
+
+    const meta = getSessionMeta();
+    if (meta && (meta.sessionCount > 0 || meta.messageCount > 0)) {
+      setSidebarOpen(true);
+    }
+  }, []);
+
+  const handleSetSidebarOpen = React.useCallback((open: boolean) => {
+    setSidebarOpen(open);
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      setSidebarPreference(open);
+    }
+  }, []);
+
+  const handleToggleSidebar = React.useCallback(() => {
+    handleSetSidebarOpen(!sidebarOpen);
+  }, [sidebarOpen, handleSetSidebarOpen]);
 
   const showNotification = (text: string) => {
     setActionNotification(text);
@@ -58,11 +93,33 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground relative selection:bg-accent/25 selection:text-accent-light">
+      {/* Stable, Fixed-Position Sidebar Toggle (Ask AI mode only; zero jumping) */}
+      {viewMode === 'ask' && (
+        <button
+          type="button"
+          onClick={handleToggleSidebar}
+          aria-label={sidebarOpen ? 'Collapse chat history sidebar' : 'Expand chat history sidebar'}
+          title={sidebarOpen ? 'Hide chat history' : 'Show chat history'}
+          className={`fixed top-[23px] left-4 z-[60] h-9 w-9 rounded-xl border flex items-center justify-center transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+            sidebarOpen
+              ? 'bg-surface-2/90 border-white/[0.1] text-foreground hover:bg-surface-3'
+              : 'bg-[#0e1118]/90 backdrop-blur-xl border-white/[0.08] text-muted hover:text-foreground hover:border-white/[0.16] shadow-lg shadow-black/40'
+          }`}
+        >
+          {sidebarOpen ? (
+            <PanelLeftClose className="h-4 w-4" />
+          ) : (
+            <PanelLeft className="h-4 w-4" />
+          )}
+        </button>
+      )}
+
       {/* Top Navbar with Mode Selector */}
       <Navbar
         viewMode={viewMode}
         onSelectMode={(mode) => setViewMode(mode)}
         onNavigateSection={handleNavigateSection}
+        sidebarOpen={sidebarOpen}
       />
 
       {/* Action Notification Toast (e.g. "✦ Opened Projects") */}
@@ -77,16 +134,20 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
 
       {/* Main Content Area */}
       <main className="flex-1 pt-20">
-        {/* MODE 1: ASK AI (PRIMARY EXPERIENCE) */}
-        {viewMode === 'ask' && (
-          <div className="animate-in fade-in duration-300">
-            <ChatContainer
-              onOpenProject={handleOpenProject}
-              onNavigateSection={handleNavigateSection}
-              onSwitchToExplore={() => setViewMode('explore')}
-            />
-          </div>
-        )}
+        {/* MODE 1: ASK AI (Kept mounted so mid-stream tool redirects never lose persistence) */}
+        <div
+          className={viewMode === 'ask' ? 'block animate-in fade-in duration-300' : 'hidden'}
+          aria-hidden={viewMode !== 'ask'}
+        >
+          <ChatContainer
+            isVisible={viewMode === 'ask'}
+            sidebarOpen={sidebarOpen}
+            onSetSidebarOpen={handleSetSidebarOpen}
+            onOpenProject={handleOpenProject}
+            onNavigateSection={handleNavigateSection}
+            onSwitchToExplore={() => setViewMode('explore')}
+          />
+        </div>
 
         {/* MODE 2: EXPLORE PORTFOLIO (SECONDARY EXPERIENCE) */}
         {viewMode === 'explore' && (

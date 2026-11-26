@@ -3,6 +3,7 @@ import { getRateLimiter } from '@/lib/security/rate-limiter';
 import { validateAndSanitizeMessage, validateHistory } from '@/lib/security/sanitization';
 import { checkQueryScope } from '@/lib/ai/guardrails';
 import { getRetriever } from '@/lib/rag/hybrid-retriever';
+import { buildRetrievalQuery } from '@/lib/rag/query-builder';
 import { buildSystemPrompt } from '@/lib/ai/system-prompt';
 import { getAIProvider } from '@/lib/ai/provider-factory';
 import { PORTFOLIO_TOOLS } from '@/lib/agent/tools';
@@ -67,9 +68,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 4. Hybrid RAG Retrieval
+    // 4. Hybrid RAG Retrieval (with follow-up context resolution)
     const retriever = getRetriever();
-    const searchResults = retriever.search(sanitizedMessage, 4);
+    const retrievalQuery = buildRetrievalQuery(sanitizedMessage, cleanHistory);
+    const searchResults = retriever.search(retrievalQuery, 4);
     const retrievedChunks = searchResults.map((r) => r.chunk);
 
     const sources = retrievedChunks.map((c) => ({

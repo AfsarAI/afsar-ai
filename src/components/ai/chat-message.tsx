@@ -4,15 +4,20 @@ import * as React from 'react';
 import { User, Sparkles, Copy, Check, RotateCcw, AlertCircle } from 'lucide-react';
 import { SourceCitations, SourceCitation } from './source-citations';
 import { ToolIndicator } from './tool-indicator';
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer';
+import {
+  buildToolFallbackSummary,
+  ToolCallMetadata,
+  ToolCallPayload,
+} from '@/lib/agent/tool-metadata';
 
 export interface MessageItem {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  toolCall?: {
-    name: string;
-    arguments: Record<string, unknown>;
-  };
+  createdAt?: string;
+  toolCall?: ToolCallPayload;
+  toolCalls?: ToolCallMetadata[];
   sources?: SourceCitation[];
   isStreaming?: boolean;
   isError?: boolean;
@@ -24,6 +29,7 @@ interface ChatMessageProps {
   onNavigate?: (url: string) => void;
   onSelectFollowup?: (prompt: string) => void;
   onRetry?: () => void;
+  onTriggerTool?: (toolCall: ToolCallPayload) => void;
 }
 
 export function ChatMessage({
@@ -31,77 +37,42 @@ export function ChatMessage({
   onNavigate,
   onSelectFollowup,
   onRetry,
+  onTriggerTool,
 }: ChatMessageProps) {
   const [copied, setCopied] = React.useState(false);
   const isUser = message.role === 'user';
 
+  const resolvedToolCalls: ToolCallPayload[] = React.useMemo(() => {
+    if (message.toolCalls && message.toolCalls.length > 0) {
+      return message.toolCalls;
+    }
+    if (message.toolCall) {
+      return [message.toolCall];
+    }
+    return [];
+  }, [message.toolCalls, message.toolCall]);
+
+  // Never render an assistant tool-call turn completely blank
+  const displayContent = React.useMemo(() => {
+    if (message.content && message.content.trim().length > 0) {
+      return message.content;
+    }
+    if (!isUser && !message.isStreaming && resolvedToolCalls.length > 0) {
+      return buildToolFallbackSummary(resolvedToolCalls);
+    }
+    return message.content;
+  }, [message.content, message.isStreaming, isUser, resolvedToolCalls]);
+
   const handleCopy = () => {
-    navigator.clipboard.writeText(message.content);
+    navigator.clipboard.writeText(displayContent || '');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  // Basic inline markdown parser (bold, backticks, bullet points)
-  const renderFormattedContent = (text: string) => {
-    const lines = text.split('\n');
-    return lines.map((line, idx) => {
-      // Bullet points
-      if (line.trim().startsWith('- ') || line.trim().startsWith('* ')) {
-        const bulletText = line.trim().substring(2);
-        return (
-          <li key={idx} className="ml-4 list-disc text-sm sm:text-base text-foreground/90 my-1 leading-relaxed">
-            {parseInlineMarkdown(bulletText)}
-          </li>
-        );
-      }
-      // Numbered lists
-      const numberedMatch = line.trim().match(/^(\d+)\.\s+(.*)/);
-      if (numberedMatch) {
-        return (
-          <li key={idx} className="ml-4 list-decimal text-sm sm:text-base text-foreground/90 my-1 leading-relaxed">
-            {parseInlineMarkdown(numberedMatch[2])}
-          </li>
-        );
-      }
-      // Empty line
-      if (!line.trim()) {
-        return <div key={idx} className="h-2" />;
-      }
-      return (
-        <p key={idx} className="text-sm sm:text-base text-foreground/90 leading-relaxed my-1">
-          {parseInlineMarkdown(line)}
-        </p>
-      );
-    });
-  };
-
-  const parseInlineMarkdown = (line: string) => {
-    const parts = line.split(/(\*\*.*?\*\*|`.*?`)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return (
-          <strong key={i} className="font-semibold text-foreground">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      }
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return (
-          <code key={i} className="px-1.5 py-0.5 rounded bg-surface-3 text-accent-light font-mono text-xs">
-            {part.slice(1, -1)}
-          </code>
-        );
-      }
-      return part;
-    });
   };
 
   return (
     <div
       className={`group flex gap-3.5 py-3 transition-colors ${
-        isUser
-          ? 'justify-end'
-          : 'justify-start'
+        isUser ? 'justify-end' : 'justify-start'
       }`}
     >
       {/* Assistant Avatar */}
@@ -117,39 +88,51 @@ export function ChatMessage({
       <div
         className={`max-w-[85%] sm:max-w-[80%] rounded-2xl p-4 ${
           isUser
-            ? 'bg-surface-2 border border-border text-foreground'
+            ? 'bg-surface-2/90 border border-white/[0.08] text-foreground'
             : message.isError
-            ? 'bg-surface-1 border border-red-500/30 text-foreground'
-            : 'bg-surface-1 border border-border text-foreground shadow-sm'
+            ? 'bg-[#10131a]/90 border border-red-500/30 text-foreground'
+            : 'bg-[#10131a]/90 border border-white/[0.07] text-foreground shadow-sm'
         }`}
       >
-        {/* Header (Role + Actions) */}
+        {/* Header: Role label + copy button */}
         <div className="flex items-center justify-between gap-4 mb-1.5">
           <span className="text-xs font-semibold text-muted">
             {isUser ? 'You' : 'Afsar AI'}
           </span>
-          {!isUser && !message.isStreaming && message.content && (
+          {!isUser && !message.isStreaming && displayContent && (
             <div className="flex items-center gap-1.5">
               <button
                 onClick={handleCopy}
                 className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-surface-2 text-muted hover:text-foreground text-xs flex items-center gap-1"
                 title="Copy response"
               >
-                {copied ? <Check className="h-3 w-3 text-accent-light" /> : <Copy className="h-3 w-3" />}
+                {copied ? (
+                  <Check className="h-3 w-3 text-accent-light" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
               </button>
             </div>
           )}
         </div>
 
         {/* Content */}
-        <div className="prose-invert">
+        <div>
           {message.isError && (
             <div className="flex items-center gap-2 text-red-400 text-xs font-medium mb-2">
               <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" />
               <span>Service notice</span>
             </div>
           )}
-          {renderFormattedContent(message.content)}
+
+          {isUser ? (
+            <p className="text-sm sm:text-base text-foreground/90 leading-relaxed whitespace-pre-wrap">
+              {displayContent}
+            </p>
+          ) : (
+            displayContent && <MarkdownRenderer content={displayContent} size="base" />
+          )}
+
           {message.isStreaming && (
             <span className="inline-block w-1.5 h-4 bg-accent animate-pulse ml-0.5 align-middle" />
           )}
@@ -168,28 +151,40 @@ export function ChatMessage({
           </div>
         )}
 
-        {/* Tool Indicator */}
-        {message.toolCall && <ToolIndicator toolCall={message.toolCall} />}
+        {/* Tool Action Confirmation Cards */}
+        {resolvedToolCalls.length > 0 && (
+          <div className="space-y-1.5">
+            {resolvedToolCalls.map((tc, idx) => (
+              <ToolIndicator
+                key={`${tc.name}-${idx}`}
+                toolCall={tc}
+                onReTrigger={onTriggerTool}
+              />
+            ))}
+          </div>
+        )}
 
-        {/* Sources */}
+        {/* Grounded Sources */}
         {message.sources && message.sources.length > 0 && (
           <SourceCitations sources={message.sources} onNavigate={onNavigate} />
         )}
 
         {/* Suggested Followups */}
-        {!message.isStreaming && message.suggestedFollowups && message.suggestedFollowups.length > 0 && (
-          <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap gap-1.5">
-            {message.suggestedFollowups.map((prompt, i) => (
-              <button
-                key={i}
-                onClick={() => onSelectFollowup?.(prompt)}
-                className="px-2.5 py-1 rounded-lg text-xs bg-surface-2 hover:bg-surface-3 text-muted hover:text-foreground border border-border transition-all active:scale-95"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-        )}
+        {!message.isStreaming &&
+          message.suggestedFollowups &&
+          message.suggestedFollowups.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-border/50 flex flex-wrap gap-1.5">
+              {message.suggestedFollowups.map((prompt, i) => (
+                <button
+                  key={i}
+                  onClick={() => onSelectFollowup?.(prompt)}
+                  className="px-2.5 py-1 rounded-lg text-xs bg-surface-2 hover:bg-surface-3 text-muted hover:text-foreground border border-border transition-all active:scale-95"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
       </div>
 
       {/* User Avatar */}

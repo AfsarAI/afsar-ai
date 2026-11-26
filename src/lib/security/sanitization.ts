@@ -28,10 +28,22 @@ export function validateAndSanitizeMessage(rawMessage: unknown): ValidationResul
   return { valid: true, sanitizedMessage: sanitized };
 }
 
+/**
+ * Validates and sanitizes a conversation history payload sent from the client.
+ *
+ * Security rules:
+ * - Only 'user' | 'assistant' roles accepted — 'system' entries are silently dropped
+ *   to prevent history injection bypassing system prompt rules.
+ * - Per-message content capped at 1200 chars (generous for follow-ups; still bounded).
+ * - Maximum 10 turns returned (20 messages: 10 user + 10 assistant).
+ * - Control characters stripped from each message.
+ */
 export function validateHistory(history: unknown): Array<{ role: 'user' | 'assistant'; content: string }> {
   if (!Array.isArray(history)) return [];
 
-  const maxHistoryItems = 6;
+  const MAX_HISTORY_ITEMS = 10;
+  const MAX_MSG_CHARS = 1200;
+
   const validItems = history
     .filter(
       (item): item is { role: 'user' | 'assistant'; content: string } =>
@@ -40,9 +52,14 @@ export function validateHistory(history: unknown): Array<{ role: 'user' | 'assis
         (item.role === 'user' || item.role === 'assistant') &&
         typeof item.content === 'string' &&
         item.content.trim().length > 0 &&
-        item.content.length <= 500
+        item.content.length <= MAX_MSG_CHARS
     )
-    .slice(-maxHistoryItems);
+    .slice(-MAX_HISTORY_ITEMS)
+    .map((item) => ({
+      role: item.role,
+      // Strip control characters from history messages too
+      content: item.content.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim(),
+    }));
 
   return validItems;
 }

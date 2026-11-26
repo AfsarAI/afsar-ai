@@ -24,10 +24,10 @@ export function SourceCitations({ sources, onNavigate }: SourceCitationsProps) {
   );
 
   return (
-    <div className="mt-3 pt-3 border-t border-border/60">
+    <div className="mt-3 pt-3 border-t border-white/[0.07]">
       <div className="flex items-center gap-1.5 text-xs text-muted font-medium mb-2">
         <BookOpen className="h-3 w-3 text-accent-light" />
-        <span>Grounded Sources:</span>
+        <span>Grounded Sources</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {uniqueSources.map((source, idx) => (
@@ -40,7 +40,7 @@ export function SourceCitations({ sources, onNavigate }: SourceCitationsProps) {
                 window.location.hash = source.url;
               }
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-surface-2 hover:bg-surface-3 text-muted hover:text-foreground border border-border hover:border-border-hover transition-all active:scale-95 shadow-sm group"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-[#090a0f]/80 hover:bg-surface-2 text-muted hover:text-foreground border border-white/[0.08] hover:border-accent/40 transition-all active:scale-95 shadow-sm group"
             title={`Explore ${source.title} in portfolio`}
           >
             <span className="font-medium text-foreground/90">{source.title}</span>
