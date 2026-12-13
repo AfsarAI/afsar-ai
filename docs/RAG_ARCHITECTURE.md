@@ -6,33 +6,29 @@ For a personal portfolio, high reliability, zero recurring infrastructure costs,
 
 We implement an **In-Memory Hybrid Search Engine** combining:
 1. **BM25 Lexical Keyword Search**: Exceptional at matching exact entity names, acronyms, and technical terms (e.g. "SGBC", "Stroke2D", "ISRO", "SIH 26171", "FastAPI", "OpenAtlas", "CGPA").
-2. **Dense Vector Cosine Similarity**: Captures semantic synonyms and conceptual queries (e.g. "What did he build for brain imaging?" -> maps to `stroke2d.md`).
-3. **Reciprocal Rank Fusion (RRF)**: Merges the scores of both rankers to produce a robust, balanced top-k chunk ranking.
+2. **Deterministic 384-Dim Dense Vector Cosine Similarity (`src/lib/rag/embeddings.ts`)**: Projects unigrams, stems, word bigrams, char 4-grams, and semantic concept clusters via signed feature hashing into L2-normalized 384-dim dense vectors (`embedding`), running identically at build time and query time with zero external API keys or network calls.
+3. **Reciprocal Rank Fusion (RRF)**: Merges BM25 rank and dense vector cosine rank (`1 / (60 + bm25Rank) + 1 / (60 + vectorRank)`) alongside entity title/tag/docId precision boosts.
 
 ---
 
 ## 2. Ingestion & Indexing Pipeline (`scripts/index-knowledge.ts`)
 
-```
+```text
 Canonical Markdown Files (content/**/*.md)
              │
              ▼
-      Document Loader
+  Schema Validation (scripts/validate-knowledge.ts)
              │
              ▼
    Semantic Section Chunker
    (Splits by H1/H2/H3 headers, preserves metadata & anchor tags)
              │
-             ▼
-      Token Extractor
-   (Normalizes tokens, filters stop words for BM25)
+             ├──► Token Extractor (BM25 lexical tokens)
+             ├──► 384d Dense Vector Embedder (embeddings.ts)
+             └──► Typed Manifest Compiler (portfolio-data.ts)
              │
              ▼
-   Vector Embedding Generator
-   (Produces dense embeddings, fallback to lightweight local vector index)
-             │
-             ▼
-    data/knowledge-index.json (Pre-computed build artifact)
+    data/knowledge-index.json + data/portfolio-manifest.json
 ```
 
 ---
@@ -40,10 +36,9 @@ Canonical Markdown Files (content/**/*.md)
 ## 3. Query Retrieval Pipeline (`src/lib/rag/hybrid-retriever.ts`)
 
 At query time:
-1. **Query Normalization**: Strips punctuation, normalizes case, extracts query keywords.
-2. **BM25 Scoring**: Scores each chunk based on term frequency and inverse document frequency.
-3. **Vector Similarity**: Computes cosine similarity between query vector and chunk vectors.
-4. **Fusion**: Combines scores:
-   $$\text{Score} = w_{\text{bm25}} \cdot \text{Score}_{\text{bm25}} + w_{\text{vector}} \cdot \text{Score}_{\text{vector}}$$
-5. **Top-K Selection**: Selects top 3 to 5 chunks (typically ~800–1200 tokens total), ensuring concise context injection without blowing up prompt latency.
+1. **Freshness Check**: Loads `data/knowledge-index.json` (and automatically rebuilds in-memory if `content/` files on disk are newer during local development).
+2. **BM25 Scoring**: Scores each chunk based on term frequency (`k1 = 1.2`) and inverse document frequency (`b = 0.75`).
+3. **Dense Vector Similarity**: Computes cosine similarity between the 384-dim query vector and pre-computed chunk vectors.
+4. **Reciprocal Rank Fusion (RRF)**: Combines BM25 rank and dense vector rank (`k = 60`) with entity title/tag/docId precision boosts, recording `matchType` (`hybrid` | `bm25` | `vector`).
+5. **Top-K Selection**: Selects top 3 to 5 chunks, ensuring concise context injection without blowing up prompt latency.
 6. **Citation Construction**: Compiles clean, human-readable source anchors for the client UI.

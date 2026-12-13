@@ -2,6 +2,22 @@
 
 All notable changes to the AI-Native Agentic Portfolio project are documented here.
 
+## [2.0.0] - 2026-12-13
+
+### Added & Upgraded
+- **100% Dynamic Git-as-a-Database Sync**:
+  - Added canonical Markdown parsers & serializers (`src/lib/content/parser.ts`, `serializer.ts`, `portfolio-data.ts`) and build-generated `data/portfolio-manifest.json`.
+  - Refactored `AboutSection`, `ExperienceSection`, `EducationSection`, `SkillsSection`, `AchievementsSection`, `ContactSection`, `ProjectsSection`, `Navbar`, `Footer`, `ChatContainer`, `ToolIndicator`, and Next.js `generateMetadata` / JSON-LD to render dynamically from `content/` with zero hardcoded facts.
+  - Dynamically derived `openProject`, `openSection`, and `openExternalLink` schemas, Zod allowlists, system prompts, and suggestion chips from `content/`.
+- **Hybrid RAG Upgrade (`BM25 + 384d Dense Vectors + RRF`)**:
+  - Added deterministic 384-dim dense embeddings (`src/lib/rag/embeddings.ts`) and Reciprocal Rank Fusion (`RRF_K = 60`) in `HybridRetriever`.
+  - Wired `prebuild` (`npm run knowledge:sync`) and GitHub Actions CI (`.github/workflows/ci.yml`) to validate and re-index automatically before every production build.
+- **Owner-Only `/admin` Studio (Zero External DB)**:
+  - Added owner-locked auth (`ADMIN_PASSWORD` timing-safe SHA-256 verification + HMAC-SHA256 `HttpOnly` cookie + login rate limiting + optional GitHub OAuth locked to `AfsarAI`), `noindex, nofollow` + `X-Robots-Tag` middleware, and strict path-traversal guards.
+  - Built `/admin` Studio UI with structured visual CRUD forms, raw Markdown editor, live preview, GitHub commit & deployment status, **Import from GitHub Repo** workflow, `.md`/`.txt`/raw notes import, and `public/resume.pdf` uploader.
+- **Expanded Tests**:
+  - Added `dynamic-sync.test.ts`, `admin-security.test.ts`, and `admin-importers.test.ts` (bringing Vitest total to 11 suites / 72 tests).
+
 ## [1.0.0] - 2026-09-19
 
 ### Added

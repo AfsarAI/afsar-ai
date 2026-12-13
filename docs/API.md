@@ -34,7 +34,7 @@ Streams assistant responses, client tool calls, and retrieved sources.
 ---
 
 ### 1.2 `GET /api/search`
-Fast client-side lexical search over portfolio knowledge chunks.
+Fast client-side hybrid search over portfolio knowledge chunks (`BM25 + 384d Dense Vector + RRF`).
 
 - **Query Parameters**:
   - `q` (string, required): Search query.
@@ -47,9 +47,31 @@ Fast client-side lexical search over portfolio knowledge chunks.
         "id": "stroke2d#overview",
         "title": "Stroke2D",
         "section": "Overview",
-        "contentSnippet": "At the Sudha Gopalakrishnan Brain Centre...",
-        "sourceUrl": "#projects?id=stroke2d"
+        "category": "project",
+        "sourceUrl": "#projects?id=stroke2d",
+        "matchType": "hybrid",
+        "score": 4.21,
+        "snippet": "At the Sudha Gopalakrishnan Brain Centre..."
       }
     ]
   }
   ```
+
+---
+
+### 1.3 Owner-Protected `/api/admin/*` Endpoints
+All endpoints below (except `auth/login`, `auth/logout`, `auth/session`, and `auth/github*`) require a valid HMAC-SHA256 `afsar_admin_session` cookie (`401 Unauthorized` otherwise) and return `X-Robots-Tag: noindex, nofollow`.
+
+| Method & Path | Purpose | Security Controls |
+| :--- | :--- | :--- |
+| `POST /api/admin/auth/login` | Verifies owner passphrase (`ADMIN_PASSWORD`) and sets `HttpOnly` cookie | Timing-safe SHA-256 comparison, 5 attempts / 15m IP rate limiter |
+| `POST /api/admin/auth/logout` | Clears `afsar_admin_session` cookie | Same-origin check |
+| `GET /api/admin/auth/session` | Reports current auth status & configured auth modes | Never exposes secrets |
+| `GET /api/admin/auth/github` & `callback` | Optional GitHub OAuth flow | CSRF `state` check + locked strictly to `ADMIN_GITHUB_OWNER` (`403` otherwise) |
+| `GET /api/admin/content` | Lists allowlisted `content/` files, `resume.pdf` presence, and GitHub deploy status | `401` if unauthenticated |
+| `GET /api/admin/content/file?path=...` | Reads a single allowlisted `content/` file and SHA | `401` + strict path allowlist |
+| `PUT /api/admin/content/file` | Validates Markdown/Zod schema and commits directly to GitHub `main` | `401` + path allowlist + Zod validation + same-origin check |
+| `DELETE /api/admin/content/file` | Deletes non-singleton project/custom files on GitHub `main` | `401` + singleton protection + same-origin check |
+| `POST /api/admin/import-github` | Fetches GitHub repo metadata + README and generates schema-valid draft | `401` + strict `github.com` URL check (SSRF safe) |
+| `POST /api/admin/import-text` | Converts `.md`/`.txt` or pasted notes into validated draft | `401` + 250 KB size cap + Zod check |
+| `POST /api/admin/upload-resume` | Commits uploaded PDF to `public/resume.pdf` | `401` + 3.5 MB cap + `%PDF-` signature validation |

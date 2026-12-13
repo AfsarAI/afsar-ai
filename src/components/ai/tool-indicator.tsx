@@ -10,14 +10,16 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { getToolCallMetadata, ToolCallPayload } from '@/lib/agent/tool-metadata';
+import { PortfolioManifest } from '@/lib/content/schema';
 
 interface ToolIndicatorProps {
   toolCall: ToolCallPayload;
+  manifest?: PortfolioManifest;
   onReTrigger?: (toolCall: ToolCallPayload) => void;
 }
 
-export function ToolIndicator({ toolCall, onReTrigger }: ToolIndicatorProps) {
-  const meta = getToolCallMetadata(toolCall);
+export function ToolIndicator({ toolCall, manifest, onReTrigger }: ToolIndicatorProps) {
+  const meta = getToolCallMetadata(toolCall, manifest);
 
   let Icon = Compass;
   if (meta.name === 'openProject') {

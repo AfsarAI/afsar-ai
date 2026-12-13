@@ -10,6 +10,7 @@ import {
   ToolCallMetadata,
   ToolCallPayload,
 } from '@/lib/agent/tool-metadata';
+import { PortfolioManifest } from '@/lib/content/schema';
 
 export interface MessageItem {
   id: string;
@@ -26,6 +27,7 @@ export interface MessageItem {
 
 interface ChatMessageProps {
   message: MessageItem;
+  manifest?: PortfolioManifest;
   onNavigate?: (url: string) => void;
   onSelectFollowup?: (prompt: string) => void;
   onRetry?: () => void;
@@ -34,6 +36,7 @@ interface ChatMessageProps {
 
 export function ChatMessage({
   message,
+  manifest,
   onNavigate,
   onSelectFollowup,
   onRetry,
@@ -41,6 +44,7 @@ export function ChatMessage({
 }: ChatMessageProps) {
   const [copied, setCopied] = React.useState(false);
   const isUser = message.role === 'user';
+  const ownerShort = manifest?.owner.shortName || 'Afsar';
 
   const resolvedToolCalls: ToolCallPayload[] = React.useMemo(() => {
     if (message.toolCalls && message.toolCalls.length > 0) {
@@ -58,10 +62,10 @@ export function ChatMessage({
       return message.content;
     }
     if (!isUser && !message.isStreaming && resolvedToolCalls.length > 0) {
-      return buildToolFallbackSummary(resolvedToolCalls);
+      return buildToolFallbackSummary(resolvedToolCalls, manifest);
     }
     return message.content;
-  }, [message.content, message.isStreaming, isUser, resolvedToolCalls]);
+  }, [message.content, message.isStreaming, isUser, resolvedToolCalls, manifest]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(displayContent || '');
@@ -97,7 +101,7 @@ export function ChatMessage({
         {/* Header: Role label + copy button */}
         <div className="flex items-center justify-between gap-4 mb-1.5">
           <span className="text-xs font-semibold text-muted">
-            {isUser ? 'You' : 'Afsar AI'}
+            {isUser ? 'You' : `${ownerShort} AI`}
           </span>
           {!isUser && !message.isStreaming && displayContent && (
             <div className="flex items-center gap-1.5">
@@ -158,6 +162,7 @@ export function ChatMessage({
               <ToolIndicator
                 key={`${tc.name}-${idx}`}
                 toolCall={tc}
+                manifest={manifest}
                 onReTrigger={onTriggerTool}
               />
             ))}

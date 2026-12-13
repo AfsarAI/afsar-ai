@@ -6,7 +6,8 @@ import { getRetriever } from '@/lib/rag/hybrid-retriever';
 import { buildRetrievalQuery } from '@/lib/rag/query-builder';
 import { buildSystemPrompt } from '@/lib/ai/system-prompt';
 import { getAIProvider } from '@/lib/ai/provider-factory';
-import { PORTFOLIO_TOOLS } from '@/lib/agent/tools';
+import { getPortfolioTools } from '@/lib/agent/tools';
+import { loadPortfolioManifest } from '@/lib/content/portfolio-data';
 import { ChatMessage } from '@/lib/ai/provider-interface';
 
 export const runtime = 'nodejs';
@@ -43,15 +44,19 @@ export async function POST(req: NextRequest) {
 
     const cleanHistory = validateHistory(body.history);
 
+    const manifest = loadPortfolioManifest();
+
     // 3. Early Scope & Guardrail Check
-    const scope = checkQueryScope(sanitizedMessage);
+    const scope = checkQueryScope(sanitizedMessage, manifest);
     if (!scope.isAllowed) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
           const payload = JSON.stringify({
             type: 'text',
-            content: scope.refusalMessage || "I am Afsar's portfolio assistant. I can only assist with questions regarding Afsar and his portfolio.",
+            content:
+              scope.refusalMessage ||
+              `I am ${manifest.owner.shortName}'s portfolio assistant. I can only assist with questions regarding ${manifest.owner.shortName} and his portfolio.`,
           });
           controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`));
@@ -70,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Hybrid RAG Retrieval (with follow-up context resolution)
     const retriever = getRetriever();
-    const retrievalQuery = buildRetrievalQuery(sanitizedMessage, cleanHistory);
+    const retrievalQuery = buildRetrievalQuery(sanitizedMessage, cleanHistory, manifest);
     const searchResults = retriever.search(retrievalQuery, 4);
     const retrievedChunks = searchResults.map((r) => r.chunk);
 
@@ -81,7 +86,7 @@ export async function POST(req: NextRequest) {
     }));
 
     // 5. System Prompt & Context Construction
-    const systemPrompt = buildSystemPrompt(retrievedChunks);
+    const systemPrompt = buildSystemPrompt(retrievedChunks, manifest);
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
@@ -93,7 +98,7 @@ export async function POST(req: NextRequest) {
     const provider = getAIProvider();
     const stream = await provider.generateStream(messages, {
       temperature: 0.1,
-      tools: PORTFOLIO_TOOLS,
+      tools: getPortfolioTools(manifest),
       sources,
     });
 

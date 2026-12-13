@@ -8,12 +8,17 @@ export interface KnowledgeChunk {
   tags: string[];
   sourceUrl: string;   // e.g. "#projects?id=redactvision-agent"
   tokens: string[];    // Tokenized terms for BM25
-  embedding?: number[];// Vector representation
+  embedding?: number[];// Dense vector representation
 }
 
 export interface KnowledgeIndex {
   version: string;
   builtAt: string;
+  embeddingDim?: number;
+  bm25Stats?: {
+    docCount: number;
+    avgDocLength: number;
+  };
   chunks: KnowledgeChunk[];
 }
 
@@ -21,4 +26,6 @@ export interface SearchResult {
   chunk: KnowledgeChunk;
   score: number;
   matchType: 'bm25' | 'vector' | 'hybrid';
+  bm25Score?: number;
+  vectorScore?: number;
 }

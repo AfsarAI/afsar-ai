@@ -77,6 +77,14 @@ export function ProjectModal({ project, open, onOpenChange }: ProjectModalProps)
               </Button>
             </a>
           )}
+          {metadata.video && (
+            <a href={metadata.video} target="_blank" rel="noopener noreferrer">
+              <Button variant="secondary" size="sm" className="gap-2">
+                <ExternalLink className="h-4 w-4" />
+                <span>Demo Video</span>
+              </Button>
+            </a>
+          )}
         </div>
 
         {/* Rendered Markdown Content — full fidelity */}

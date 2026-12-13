@@ -4,7 +4,8 @@ import { checkQueryScope } from '../src/lib/ai/guardrails';
 import { getRetriever } from '../src/lib/rag/hybrid-retriever';
 import { getAIProvider } from '../src/lib/ai/provider-factory';
 import { buildSystemPrompt } from '../src/lib/ai/system-prompt';
-import { PORTFOLIO_TOOLS } from '../src/lib/agent/tools';
+import { getPortfolioTools } from '../src/lib/agent/tools';
+import { loadPortfolioManifest } from '../src/lib/content/portfolio-data';
 
 async function runEvaluation() {
   console.log('🧪 Starting AI Evaluation Suite...\n');
@@ -17,9 +18,12 @@ async function runEvaluation() {
   const retriever = getRetriever();
   const provider = getAIProvider();
 
+  const manifest = loadPortfolioManifest();
+  const portfolioTools = getPortfolioTools(manifest);
+
   // Helper to read and execute stream from provider
   async function queryAI(question: string) {
-    const scope = checkQueryScope(question);
+    const scope = checkQueryScope(question, manifest);
     if (!scope.isAllowed) {
       return {
         text: scope.refusalMessage || '',
@@ -30,14 +34,14 @@ async function runEvaluation() {
 
     const searchResults = retriever.search(question, 4);
     const chunks = searchResults.map((r) => r.chunk);
-    const systemPrompt = buildSystemPrompt(chunks);
+    const systemPrompt = buildSystemPrompt(chunks, manifest);
 
     const stream = await provider.generateStream(
       [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: question },
       ],
-      { tools: PORTFOLIO_TOOLS }
+      { tools: portfolioTools }
     );
 
     const reader = stream.getReader();

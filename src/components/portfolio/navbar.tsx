@@ -3,26 +3,20 @@
 import * as React from 'react';
 import { Sparkles, Compass, FileText, Github, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PortfolioManifest } from '@/lib/content/schema';
 
 export type ViewMode = 'ask' | 'explore';
 
 interface NavbarProps {
+  manifest: PortfolioManifest;
   viewMode: ViewMode;
   onSelectMode: (mode: ViewMode) => void;
   onNavigateSection?: (sectionId: string) => void;
   sidebarOpen?: boolean;
 }
 
-const SECTION_LINKS = [
-  { label: 'Projects', href: 'projects' },
-  { label: 'About', href: 'about' },
-  { label: 'Experience', href: 'experience' },
-  { label: 'Education', href: 'education' },
-  { label: 'Skills', href: 'skills' },
-  { label: 'Contact', href: 'contact' },
-];
-
 export function Navbar({
+  manifest,
   viewMode,
   onSelectMode,
   onNavigateSection,
@@ -30,6 +24,14 @@ export function Navbar({
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+
+  const ownerShort = manifest.owner.shortName || 'Afsar';
+  const sectionLinks = manifest.sections
+    .filter((s) => s.available)
+    .map((s) => ({ label: s.label, href: s.id }));
+  const githubLink =
+    manifest.externalLinks.find((l) => l.platform === 'github')?.url ||
+    'https://github.com/AfsarAI';
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -81,7 +83,7 @@ export function Navbar({
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-semibold text-sm tracking-tight text-foreground flex items-center gap-1.5 whitespace-nowrap">
-              Afsar AI
+              {ownerShort} AI
               <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
             </span>
             <span className="text-[10px] text-muted font-mono tracking-wider hidden sm:inline">
@@ -121,7 +123,7 @@ export function Navbar({
         <div className="flex items-center gap-2">
           {viewMode === 'explore' && (
             <div className="hidden lg:flex items-center gap-1 mr-2 text-xs">
-              {SECTION_LINKS.map((link) => (
+              {sectionLinks.map((link) => (
                 <button
                   key={link.href}
                   onClick={() => handleSectionClick(link.href)}
@@ -134,11 +136,11 @@ export function Navbar({
           )}
 
           <a
-            href="https://github.com/AfsarAI"
+            href={githubLink}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex"
-            title="Afsar GitHub"
+            title={`${ownerShort} GitHub`}
           >
             <Button variant="ghost" size="sm" className="h-8 px-2.5 text-xs text-muted hover:text-foreground">
               <Github className="h-3.5 w-3.5" />
@@ -191,7 +193,7 @@ export function Navbar({
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 text-accent-light" />
-              <span>Ask Afsar AI</span>
+              <span>Ask {ownerShort} AI</span>
             </button>
             <button
               onClick={() => {
@@ -213,7 +215,7 @@ export function Navbar({
             <div className="pt-2 border-t border-white/[0.07] space-y-1">
               <span className="text-[11px] text-muted px-2 font-mono uppercase">Portfolio Sections</span>
               <div className="grid grid-cols-2 gap-1 pt-1">
-                {SECTION_LINKS.map((link) => (
+                {sectionLinks.map((link) => (
                   <button
                     key={link.href}
                     onClick={() => handleSectionClick(link.href)}
@@ -237,7 +239,7 @@ export function Navbar({
               <span>Resume PDF</span>
             </a>
             <a
-              href="https://github.com/AfsarAI"
+              href={githubLink}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 text-muted hover:text-foreground"

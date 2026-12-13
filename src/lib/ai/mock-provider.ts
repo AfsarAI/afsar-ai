@@ -1,4 +1,33 @@
 import { AIProvider, ChatMessage, GenerateStreamOptions } from './provider-interface';
+import { loadPortfolioData } from '../content/portfolio-data';
+import { ProjectItem } from '../content/schema';
+
+function matchProject(query: string, projects: ProjectItem[]): ProjectItem | undefined {
+  const lower = query.toLowerCase();
+  for (const proj of projects) {
+    if (lower.includes(proj.metadata.id.toLowerCase())) {
+      return proj;
+    }
+    const shortTitle = proj.metadata.title.split(/\s+[—–]\s+/)[0].trim().toLowerCase();
+    if (shortTitle && lower.includes(shortTitle)) {
+      return proj;
+    }
+    const tokens = shortTitle.split(/\s+/).filter((t) => t.length >= 4);
+    if (tokens.some((t) => lower.includes(t))) {
+      return proj;
+    }
+  }
+  return undefined;
+}
+
+function summarizeMarkdownSection(content: string, maxChars = 420): string {
+  const cleaned = content
+    .replace(/^#\s+.*$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (cleaned.length <= maxChars) return cleaned;
+  return cleaned.slice(0, maxChars).trimEnd() + '…';
+}
 
 export class MockProvider implements AIProvider {
   public readonly name = 'mock';
@@ -7,86 +36,134 @@ export class MockProvider implements AIProvider {
     messages: ChatMessage[],
     options?: GenerateStreamOptions
   ): Promise<ReadableStream<Uint8Array>> {
+    const portfolio = loadPortfolioData();
+    const { manifest } = portfolio;
+    const ownerShort = manifest.owner.shortName || 'Afsar';
+    const ownerName = manifest.owner.name || 'Mohd Afsar';
+
     const nonSystem = messages.filter((m) => m.role !== 'system');
     const lastUserMessage = [...nonSystem].reverse().find((m) => m.role === 'user')?.content || '';
     const rawQuery = lastUserMessage.toLowerCase();
 
-    // Resolve pronoun/follow-up context in multi-turn conversations (e.g. "What tech stack did he use in that project?")
     const priorHistoryText = nonSystem
       .slice(0, -1)
       .map((m) => m.content.toLowerCase())
       .join(' ');
+
+    const hasExplicitProject = Boolean(matchProject(rawQuery, portfolio.projects));
     const isDeicticFollowup =
       /\b(it|its|that|this|that project|this project|more)\b/i.test(rawQuery) &&
-      !/(redactvision|stroke2d|civic|quizmaster)/i.test(rawQuery);
+      !hasExplicitProject;
     const query = isDeicticFollowup && priorHistoryText ? `${rawQuery} ${priorHistoryText}` : rawQuery;
 
     let responseText = '';
     let toolCall: { name: string; arguments: Record<string, unknown> } | undefined;
 
-    // Detect missing information / hallucination queries first (with word boundaries to avoid matching 'agent' or 'languages')
+    const matchedProject = matchProject(query, portfolio.projects);
+    const wantsOpen = /\b(open|show|details|view|go to|navigate to|scroll to|download)\b/i.test(rawQuery);
+
+    // 1. Missing information / hallucination defense
     if (/\b(salary|password|crypto|startup|google|married|wife|age|car|net worth)\b/i.test(rawQuery)) {
-      responseText = "I don't have that information in Afsar's portfolio.";
+      responseText = `I don't have that information in ${ownerShort}'s portfolio.`;
     }
-    // Detect tool navigation intents
-    else if (/\b(open|show|download|view)\b.*\bresume\b/i.test(rawQuery)) {
+    // 2. Resume tool
+    else if (wantsOpen && /\bresume\b/i.test(rawQuery)) {
       toolCall = { name: 'openResume', arguments: {} };
-      responseText = "I've opened Afsar's verified resume PDF for you.";
-    } else if (/\b(open|show|go to)\b.*\b(github|repo|repository)\b/i.test(rawQuery)) {
-      toolCall = { name: 'openExternalLink', arguments: { platform: 'github' } };
-      responseText = "I've opened Afsar's GitHub profile (`https://github.com/AfsarAI`), where his repositories including RedactVision Agent are hosted.";
-    } else if (query.includes('redactvision') && (rawQuery.includes('open') || rawQuery.includes('details') || rawQuery.includes('show'))) {
-      toolCall = { name: 'openProject', arguments: { projectId: 'redactvision-agent' } };
-      responseText = "I've opened the RedactVision Agent project modal for you.";
-    } else if (query.includes('stroke2d') && (rawQuery.includes('open') || rawQuery.includes('details') || rawQuery.includes('show'))) {
-      toolCall = { name: 'openProject', arguments: { projectId: 'stroke2d' } };
-      responseText = "I've opened the Stroke2D project modal for you.";
-    } else if (query.includes('civic') && (rawQuery.includes('open') || rawQuery.includes('details') || rawQuery.includes('show'))) {
-      toolCall = { name: 'openProject', arguments: { projectId: 'civic-services-platform' } };
-      responseText = "I've opened the Civic Services Platform project modal for you.";
-    } else if (/\b(open|show|view|scroll to|navigate to|go to)\b.*\b(project|projects)\b/i.test(rawQuery)) {
+      responseText = `I've opened ${ownerShort}'s verified resume PDF for you.`;
+    }
+    // 3. External link tools (dynamically matched from links.md)
+    else if (
+      wantsOpen &&
+      manifest.externalLinks.some(
+        (l) =>
+          rawQuery.includes(l.platform) ||
+          rawQuery.includes(l.label.toLowerCase()) ||
+          (l.platform === 'github' && /\b(repo|repository)\b/i.test(rawQuery))
+      )
+    ) {
+      const matchedLink =
+        manifest.externalLinks.find(
+          (l) =>
+            rawQuery.includes(l.platform) ||
+            rawQuery.includes(l.label.toLowerCase()) ||
+            (l.platform === 'github' && /\b(repo|repository)\b/i.test(rawQuery))
+        ) || manifest.externalLinks[0];
+      if (matchedLink) {
+        toolCall = { name: 'openExternalLink', arguments: { platform: matchedLink.platform } };
+        responseText = `I've opened ${ownerShort}'s ${matchedLink.label} (${matchedLink.url}).`;
+      }
+    }
+    // 4. Open project tool (dynamically matched from content/projects/*.md)
+    else if (matchedProject && (rawQuery.includes('open') || rawQuery.includes('details') || rawQuery.includes('show'))) {
+      toolCall = { name: 'openProject', arguments: { projectId: matchedProject.metadata.id } };
+      responseText = `I've opened the **${matchedProject.metadata.title}** project modal for you.`;
+    }
+    // 5. Open section tool (dynamically matched from sections)
+    else if (wantsOpen && /\b(project|projects)\b/i.test(rawQuery)) {
       toolCall = { name: 'openSection', arguments: { section: 'projects' } };
-      responseText = "I've navigated to Afsar's Projects section.";
-    } else if (/\b(open|show|view|scroll to|navigate to|go to)\b.*\b(education|college|degree)\b/i.test(rawQuery)) {
+      responseText = `I've navigated to ${ownerShort}'s Projects section.`;
+    } else if (wantsOpen && /\b(education|college|degree)\b/i.test(rawQuery)) {
       toolCall = { name: 'openSection', arguments: { section: 'education' } };
       responseText = "I've navigated to the Education section.";
-    } else if (/\b(open|show|view|scroll to|navigate to|go to)\b.*\b(experience|internship|work)\b/i.test(rawQuery)) {
+    } else if (wantsOpen && /\b(experience|internship|work)\b/i.test(rawQuery)) {
       toolCall = { name: 'openSection', arguments: { section: 'experience' } };
       responseText = "I've navigated to the Work Experience section.";
-    } else if (/\b(open|show|view|scroll to|navigate to|go to)\b.*\b(skill|skills)\b/i.test(rawQuery)) {
+    } else if (wantsOpen && /\b(skill|skills)\b/i.test(rawQuery)) {
       toolCall = { name: 'openSection', arguments: { section: 'skills' } };
       responseText = "I've navigated to the Technical Skills section.";
-    } else if (/\b(open|show|view|scroll to|navigate to|go to)\b.*\b(contact|email|hire)\b/i.test(rawQuery)) {
+    } else if (wantsOpen && /\b(achievement|achievements|award|awards)\b/i.test(rawQuery)) {
+      toolCall = { name: 'openSection', arguments: { section: 'achievements' } };
+      responseText = "I've navigated to the Achievements section.";
+    } else if (wantsOpen && /\b(contact|email|hire)\b/i.test(rawQuery)) {
       toolCall = { name: 'openSection', arguments: { section: 'contact' } };
       responseText = "I've navigated to the Contact section.";
-    } else if (isDeicticFollowup && query.includes('redactvision') && /(tech|stack|framework|backend|frontend|built with|use)/i.test(rawQuery)) {
-      responseText =
-        "**RedactVision Agent** uses:\n- **Browser Extension**: TypeScript, Manifest V3, Vanilla DOM APIs\n- **Backend Service**: Python, FastAPI, Pydantic\n- **AI & Reasoning**: Groq Llama 3 / Structured JSON tool calling\n- **Privacy Firewall**: On-device regex & heuristic PII tokenizers";
-    } else if (isDeicticFollowup && query.includes('stroke2d') && /(tech|stack|framework|backend|frontend|built with|use)/i.test(rawQuery)) {
-      responseText =
-        "**Stroke2D** at SGBC IIT Madras was built using Angular, TypeScript, Django, Django REST Framework, and PostgreSQL for clinical histology-to-MRI neuroimaging alignment.";
-    } else if (rawQuery.includes('who is afsar') || rawQuery.includes('tell me about afsar') || rawQuery.includes('about himself') || rawQuery.includes('bio')) {
-      responseText =
-        "Mohd Afsar is an AI and software engineer currently pursuing his Bachelor of Science in Data Science and Applications at **IIT Madras** (2023–2027) with a CGPA of 8.05/10. He specializes in agentic browser systems, privacy-preserving AI, and full-stack software development, having interned at the Sudha Gopalakrishnan Brain Centre (SGBC) at IIT Madras.";
-    } else if (query.includes('redactvision')) {
-      responseText =
-        "**RedactVision Agent** is a privacy-preserving browser agent built for ISRO (Smart India Hackathon SIH 26171, Team ByteForce). It executes on-device DOM extraction and tokenizes sensitive PII (emails, names, credentials) into anonymous semantic placeholders locally before sending sanitized context to a server-side LLM planner, completely preventing raw PII leakage.";
-    } else if (query.includes('stroke2d') || query.includes('sgbc') || query.includes('brain centre') || query.includes('internship')) {
-      responseText =
-        "At the **Sudha Gopalakrishnan Brain Centre (SGBC), IIT Madras**, Afsar worked as a Full Stack Developer Intern developing **Stroke2D**—a specialized clinical research tool for visualizing, mapping, and aligning human brain histology slices with MRI scans to analyze ischemic stroke regions. He also built features for the centre's OpenAtlas Editor platform using Angular, Django, and PostgreSQL.";
+    }
+    // 6. Dynamic content-grounded responses
+    else if (matchedProject && /(tech|stack|framework|backend|frontend|built with|use)/i.test(rawQuery)) {
+      responseText = `**${matchedProject.metadata.title}** uses: ${matchedProject.metadata.tags.join(', ')}.\n\n${summarizeMarkdownSection(matchedProject.content, 360)}`;
+    } else if (rawQuery.includes('who is') || rawQuery.includes('tell me about afsar') || rawQuery.includes('about himself') || rawQuery.includes('bio')) {
+      const firstBio = portfolio.about.bioParagraphs[0] || `${ownerName} is an AI and software engineer.`;
+      const gpaNote = manifest.owner.cgpa ? ` (CGPA: ${manifest.owner.cgpa})` : '';
+      responseText = `${firstBio}${gpaNote}`;
+    } else if (matchedProject) {
+      responseText = `**${matchedProject.metadata.title}**${matchedProject.metadata.subtitle ? ` — ${matchedProject.metadata.subtitle}` : ''}\n\n${summarizeMarkdownSection(matchedProject.content)}`;
+    } else if (query.includes('sgbc') || query.includes('brain centre') || query.includes('internship') || query.includes('experience')) {
+      const primaryExp = portfolio.experience.entries[0];
+      if (primaryExp) {
+        responseText = `At **${primaryExp.organization}**, ${ownerShort} served as **${primaryExp.title}** (${primaryExp.duration || 'recent'}).\n\n${primaryExp.highlights.slice(0, 3).map((h) => `- ${h}`).join('\n')}`;
+      } else {
+        responseText = summarizeMarkdownSection(portfolio.experience.rawItem?.content || '');
+      }
     } else if (query.includes('gpa') || query.includes('cgpa') || query.includes('grade')) {
-      responseText = "Afsar's cumulative GPA at IIT Madras is 8.05 / 10.0.";
+      const primaryEdu = portfolio.education.entries[0];
+      if (primaryEdu?.gpa) {
+        responseText = `${ownerShort}'s cumulative GPA at ${primaryEdu.institution} is ${primaryEdu.gpa} / ${primaryEdu.gpaScale || '10.0'}.`;
+      } else {
+        responseText = `I don't have that information in ${ownerShort}'s portfolio.`;
+      }
     } else if (query.includes('education') || query.includes('iit madras') || query.includes('study') || query.includes('college')) {
-      responseText =
-        "Afsar is pursuing a **Bachelor of Science in Data Science and Applications** at the **Indian Institute of Technology Madras (IIT Madras)** (May 2023 – Jan 2027) with a **CGPA of 8.05/10**. His coursework covers Data Structures & Algorithms, Database Systems, Object-Oriented Programming, Machine Learning, and Deep Learning.";
+      const primaryEdu = portfolio.education.entries[0];
+      if (primaryEdu) {
+        responseText = `${ownerShort} is pursuing **${primaryEdu.degree}** at **${primaryEdu.institution}** (${primaryEdu.duration || ''})${primaryEdu.gpa ? ` with a **CGPA of ${primaryEdu.gpa}/${primaryEdu.gpaScale || '10.0'}**` : ''}. Coursework includes ${primaryEdu.coursework.join(', ')}.`;
+      } else {
+        responseText = summarizeMarkdownSection(portfolio.education.rawItem?.content || '');
+      }
     } else if (query.includes('technology') || query.includes('tech stack') || query.includes('skills') || query.includes('programming language')) {
-      responseText =
-        "Afsar's technical toolkit includes:\n- **Languages**: Python, Java, JavaScript, TypeScript, SQL\n- **Frontend**: React, Next.js, Angular, Vue.js, Tailwind CSS\n- **Backend**: Django, Django REST Framework, FastAPI, Flask\n- **Databases**: PostgreSQL, SQLite\n- **AI/ML**: PyTorch, Scikit-Learn, Pandas, NumPy, Prompt Engineering, Agentic Tool Calling\n- **Tools**: Git, GitHub, Linux, VS Code, IntelliJ IDEA";
-    } else if (query.includes('salary') || query.includes('married') || query.includes('age') || query.includes('car') || query.includes('google')) {
-      responseText = "I don't have that information in Afsar's portfolio.";
+      const catLines = portfolio.skills.categories.map(
+        (cat) => `- **${cat.title}**: ${cat.items.map((i) => i.name).join(', ')}`
+      );
+      responseText = `${ownerShort}'s technical toolkit includes:\n${catLines.join('\n')}`;
+    } else if (query.includes('project')) {
+      const projList = portfolio.projects
+        .map((p) => `- **${p.metadata.title}**: ${p.metadata.subtitle || p.metadata.tags.join(', ')}`)
+        .join('\n');
+      responseText = `${ownerShort} has built ${portfolio.projects.length} featured systems:\n${projList}`;
     } else {
-      responseText =
-        "Afsar is an AI and full-stack engineer studying Data Science at IIT Madras. He built RedactVision Agent for ISRO (SIH 26171), engineered neuroimaging tools at SGBC IIT Madras (Stroke2D), and has solved over 300 DSA problems on LeetCode. You can ask about his projects, experience, skills, or ask me to open any section!";
+      const featuredNames = portfolio.projects
+        .filter((p) => p.metadata.featured)
+        .map((p) => p.metadata.title.split(/\s+[—–]\s+/)[0].trim())
+        .join(', ');
+      responseText = `${ownerName} is an AI and full-stack engineer${manifest.owner.university ? ` studying at ${manifest.owner.university}` : ''}. His projects include ${featuredNames || 'several full-stack and AI systems'}. Ask about his projects, experience, skills, education, or ask me to open any section!`;
     }
 
     const encoder = new TextEncoder();
@@ -94,26 +171,22 @@ export class MockProvider implements AIProvider {
 
     return new ReadableStream<Uint8Array>({
       async start(controller) {
-        // Stream text word by word with realistic cadence
         for (const word of words) {
           const payload = JSON.stringify({ type: 'text', content: word + ' ' });
           controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
-          await new Promise((r) => setTimeout(r, 18));
+          await new Promise((r) => setTimeout(r, 12));
         }
 
-        // Emit tool call if present
         if (toolCall) {
           const toolPayload = JSON.stringify({ type: 'tool_call', toolCall });
           controller.enqueue(encoder.encode(`data: ${toolPayload}\n\n`));
         }
 
-        // Emit source citations if provided
         if (options?.sources && options.sources.length > 0) {
           const sourcePayload = JSON.stringify({ type: 'sources', sources: options.sources });
           controller.enqueue(encoder.encode(`data: ${sourcePayload}\n\n`));
         }
 
-        // Done signal
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`));
         controller.close();
       },

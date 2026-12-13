@@ -61,10 +61,12 @@ Users can move fluidly between these modes manually via the lightweight floating
 A critical architectural question was whether to introduce a separate Python FastAPI microservice or use Next.js App Router API routes (`/api/chat`).
 
 ### Selected Approach: Next.js App Router Server Service Layer
-- **Unified TypeScript Codebase**: Both frontend components, data schemas, and server routes share the exact same types (`ChatMessage`, `ProjectItem`, `KnowledgeChunk`, `ValidatedToolCall`).
-- **Free-First Deployment ($0/month)**: Next.js deploys as a single serverless bundle to Vercel, Netlify, or as a single lightweight Docker container. Running a separate FastAPI backend would require two independent hosting platforms, double the environment configuration, and require cross-origin CORS negotiation.
-- **Zero Cold-Start Network Latency**: With Next.js server routes, RAG retrieval occurs in-process with memory-mapped JSON, executing in under **3ms**. A separate FastAPI microservice would introduce a cross-service network roundtrip on every user query.
-- **API Key Security**: Private credentials (`GROQ_API_KEY`, `GEMINI_API_KEY`) reside exclusively in Node.js server environment variables and are never prefixed with `NEXT_PUBLIC_*`.
+- **Unified TypeScript Codebase**: Both frontend components, data schemas, and server routes share the exact same canonical types (`PortfolioData`, `PortfolioManifest`, `ChatMessage`, `ProjectItem`, `KnowledgeChunk`, `ValidatedToolCall`).
+- **Git-as-a-Database Dynamic Sync ($0/month)**: `content/` (`profile/`, `projects/`, `links/`, `resume/`) is the single source of truth. On every build (`prebuild` -> `npm run knowledge:sync`), `validate-knowledge` verifies all Markdown/YAML schemas and `index-knowledge` generates both `data/knowledge-index.json` (chunks + BM25 tokens + 384-dim dense embeddings) and `data/portfolio-manifest.json` (typed metadata consumed by UI components, SEO metadata, system prompts, and agentic tool allowlists).
+- **Owner-Only `/admin` Studio**: Built directly into Next.js App Router (`/admin` + `/api/admin/*`) backed by the GitHub Contents REST API (`AfsarAI/afsar-ai`) with zero external database dependencies. Includes structured CRUD forms + live preview, a GitHub Repo Auto-Importer, `.md`/`.txt`/raw notes import, and `public/resume.pdf` uploads.
+- **Free-First Deployment ($0/month)**: Next.js deploys as a single serverless bundle to Vercel Hobby. Committing from `/admin` or GitHub Web triggers Vercel's automated `prebuild` + `next build` redeploy.
+- **Zero Cold-Start Network Latency**: With Next.js server routes, hybrid RAG retrieval (`BM25 + 384d cosine + RRF`) occurs in-process with memory-mapped JSON, executing in under **3ms**.
+- **API Key Security**: Private credentials (`GROQ_API_KEY`, `GEMINI_API_KEY`, `GITHUB_TOKEN`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`) reside exclusively in Node.js server environment variables and are never prefixed with `NEXT_PUBLIC_*`.
 
 ### Why Not FastAPI?
 FastAPI is excellent for heavy Python machine learning pipelines (e.g. PyTorch GPU training or custom CUDA kernels). However, for an inference-orchestration and RAG-retrieval layer in a personal portfolio, running Python adds unnecessary resource overhead, latency, and hosting maintenance without providing any functional benefit.

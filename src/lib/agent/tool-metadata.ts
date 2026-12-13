@@ -2,10 +2,13 @@
  * Shared metadata, human-readable labels, and concise fallback summaries
  * for all allowlisted agentic portfolio tools.
  *
- * Used by both server AI providers (when an LLM emits a tool call with empty
- * text) and client UI components (action confirmation cards, persistence, and
- * re-trigger controls).
+ * Dynamically resolves project titles, section labels, and external link labels
+ * from the canonical generated `data/portfolio-manifest.json` (and/or an
+ * explicit manifest passed at runtime) with zero hardcoded portfolio data.
  */
+
+import defaultManifestJson from '../../../data/portfolio-manifest.json';
+import type { PortfolioManifest } from '../content/schema';
 
 export interface ToolCallPayload {
   name: string;
@@ -19,29 +22,7 @@ export interface ToolCallMetadata extends ToolCallPayload {
   summaryText: string;
 }
 
-const PROJECT_TITLES: Record<string, string> = {
-  'redactvision-agent': 'RedactVision Agent',
-  stroke2d: 'Stroke2D',
-  'civic-services-platform': 'Civic Services Platform',
-  quizmaster: 'QuizMaster',
-};
-
-const SECTION_TITLES: Record<string, string> = {
-  about: 'About',
-  projects: 'Projects',
-  experience: 'Experience',
-  education: 'Education',
-  skills: 'Skills',
-  achievements: 'Achievements',
-  contact: 'Contact',
-};
-
-const PLATFORM_TITLES: Record<string, string> = {
-  github: 'GitHub Profile',
-  linkedin: 'LinkedIn Profile',
-  leetcode: 'LeetCode Profile',
-  email: 'Email Composer',
-};
+const defaultManifest = defaultManifestJson as unknown as PortfolioManifest;
 
 function titleCaseSlug(slug: string): string {
   return slug
@@ -49,18 +30,34 @@ function titleCaseSlug(slug: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
+function formatPlatformLabel(platform: string, manifest: PortfolioManifest): string {
+  if (platform === 'email') return 'Email Composer';
+  const found = manifest.externalLinks.find((l) => l.platform === platform);
+  if (found) {
+    if (found.url.startsWith('mailto:')) return found.label;
+    if (/profile$/i.test(found.label)) return found.label;
+    return `${found.label} Profile`;
+  }
+  return `${titleCaseSlug(platform)} Profile`;
+}
+
 /**
  * Derives rich display and summary metadata for any allowlisted tool call.
  */
-export function getToolCallMetadata(toolCall: ToolCallPayload): ToolCallMetadata {
+export function getToolCallMetadata(
+  toolCall: ToolCallPayload,
+  manifest: PortfolioManifest = defaultManifest
+): ToolCallMetadata {
   const { name, arguments: rawArgs } = toolCall;
   const args = rawArgs ?? {};
+  const ownerShort = manifest.owner?.shortName || 'Afsar';
 
   switch (name) {
     case 'openProject': {
       const projectId = typeof args.projectId === 'string' ? args.projectId : '';
+      const matched = manifest.projects.find((p) => p.id === projectId);
       const targetLabel =
-        PROJECT_TITLES[projectId] ?? (projectId ? titleCaseSlug(projectId) : 'Project Details');
+        matched?.title || (projectId ? titleCaseSlug(projectId) : 'Project Details');
       return {
         name,
         arguments: args,
@@ -73,14 +70,15 @@ export function getToolCallMetadata(toolCall: ToolCallPayload): ToolCallMetadata
 
     case 'openSection': {
       const section = typeof args.section === 'string' ? args.section : 'projects';
-      const targetLabel = SECTION_TITLES[section] ?? titleCaseSlug(section);
+      const matched = manifest.sections.find((s) => s.id === section);
+      const targetLabel = matched?.label || titleCaseSlug(section);
       return {
         name,
         arguments: args,
         targetLabel,
         label: `Navigated to ${targetLabel} section`,
         actionButtonLabel: 'Go to Section',
-        summaryText: `I've navigated to the **${targetLabel}** section of Afsar's portfolio.`,
+        summaryText: `I've navigated to the **${targetLabel}** section of ${ownerShort}'s portfolio.`,
       };
     }
 
@@ -91,20 +89,20 @@ export function getToolCallMetadata(toolCall: ToolCallPayload): ToolCallMetadata
         targetLabel: 'Verified Resume (PDF)',
         label: 'Opened Verified Resume (PDF)',
         actionButtonLabel: 'Open Resume PDF',
-        summaryText: `I've opened Afsar's verified **Resume (PDF)** in a new tab.`,
+        summaryText: `I've opened ${ownerShort}'s verified **Resume (PDF)** in a new tab.`,
       };
     }
 
     case 'openExternalLink': {
       const platform = typeof args.platform === 'string' ? args.platform : 'github';
-      const targetLabel = PLATFORM_TITLES[platform] ?? titleCaseSlug(platform);
+      const targetLabel = formatPlatformLabel(platform, manifest);
       return {
         name,
         arguments: args,
         targetLabel,
         label: `Opened ${targetLabel}`,
         actionButtonLabel: 'Open Link',
-        summaryText: `I've opened Afsar's **${targetLabel}** for you.`,
+        summaryText: `I've opened ${ownerShort}'s **${targetLabel}** for you.`,
       };
     }
 
@@ -126,11 +124,16 @@ export function getToolCallMetadata(toolCall: ToolCallPayload): ToolCallMetadata
  * Generates a concise fallback assistant message when one or more tool calls
  * were executed without accompanying LLM text.
  */
-export function buildToolFallbackSummary(toolCalls: ToolCallPayload[]): string {
+export function buildToolFallbackSummary(
+  toolCalls: ToolCallPayload[],
+  manifest: PortfolioManifest = defaultManifest
+): string {
   if (!toolCalls || toolCalls.length === 0) return '';
   if (toolCalls.length === 1) {
-    return getToolCallMetadata(toolCalls[0]).summaryText;
+    return getToolCallMetadata(toolCalls[0], manifest).summaryText;
   }
-  const labels = toolCalls.map((tc) => `**${getToolCallMetadata(tc).targetLabel}**`);
+  const labels = toolCalls.map(
+    (tc) => `**${getToolCallMetadata(tc, manifest).targetLabel}**`
+  );
   return `I've completed those portfolio actions for you: ${labels.join(', ')}.`;
 }

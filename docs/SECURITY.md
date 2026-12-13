@@ -98,20 +98,36 @@ The AI assistant is designed to answer questions exclusively about the portfolio
 
 ### Agent Tool Allowlisting
 
-The assistant can invoke only predefined application actions.
-
-Examples include:
+The assistant can invoke only predefined application actions:
 
 - `openSection`
 - `openProject`
 - `openResume`
 - `openExternalLink`
 
-Tool parameters are restricted through allowlists and application-side validation.
+Tool parameters are restricted through dynamically built Zod enum allowlists derived directly from `content/` / `data/portfolio-manifest.json` (`validateToolCall`). Unrecognized project IDs, sections, or external platforms are rejected server-side, and all resolved URLs are verified to use safe `https:`, `http:`, `mailto:`, or `/` schemes.
 
-The assistant is not intended to execute arbitrary operating-system commands or unrestricted browser actions.
+The assistant has zero capability to execute arbitrary operating-system commands, unverified URLs, or unrestricted browser actions.
 
-## 5. Privacy Policy & Data Handling
+## 5. Owner-Only `/admin` Studio Security
+
+- **Fail-Closed Authentication (`src/lib/admin/auth.ts`)**:
+  - `/admin` and all `/api/admin/*` endpoints require a valid HMAC-SHA256 signed `HttpOnly`, `SameSite=Lax`, `Secure` (production) session cookie (`afsar_admin_session`, 24-hour TTL).
+  - Passphrase verification computes SHA-256 digests and compares with `crypto.timingSafeEqual` to prevent timing side-channels.
+  - Optional GitHub OAuth (`/api/admin/auth/github/callback`) verifies CSRF `state` and strictly enforces `user.login === ADMIN_GITHUB_OWNER` (`AfsarAI`), returning `403 Forbidden` for any other GitHub user.
+  - Unauthenticated requests to `/api/admin/*` fail immediately with `401 Unauthorized`.
+- **Login Brute-Force & CSRF Protection**:
+  - `POST /api/admin/auth/login` is rate-limited to 5 attempts per 15 minutes per client IP.
+  - Mutating `/api/admin/*` routes verify same-origin `Origin` against `Host` / `X-Forwarded-Host`.
+- **Path Traversal & Payload Validation (`src/lib/admin/path-security.ts`)**:
+  - Writes are strictly allowlisted to `content/profile/*.md`, `content/projects/*.md`, `content/links/links.md`, `content/resume/resume.md`, and `public/resume.pdf` (via dedicated binary uploader checking `%PDF-` magic bytes and 3.5 MB size limit).
+  - Core singleton profile/links/resume files are protected against accidental deletion via API.
+  - All Markdown commits must pass Zod schema validation before calling the GitHub Contents API.
+- **Zero Public Exposure & Crawler Exclusion**:
+  - Public UI components contain zero links or references to `/admin`.
+  - `/admin` sets `noindex, nofollow` metadata, `robots.txt` disallows `/admin`, `sitemap.xml` excludes it, and `src/middleware.ts` injects `X-Robots-Tag: noindex, nofollow, noarchive`, `Cache-Control: no-store`, and `X-Frame-Options: DENY`.
+
+## 6. Privacy Policy & Data Handling
 
 ### Application-Level Chat Storage
 
@@ -138,7 +154,7 @@ The application's lack of permanent chat-history storage does not mean that requ
 - The application is not designed to use third-party advertising or tracking scripts.
 - No permanent visitor chat-history database is maintained by the application.
 
-## 6. Deployment & Repository Security
+## 7. Deployment & Repository Security
 
 The following practices are used to reduce accidental exposure of sensitive configuration:
 
@@ -150,7 +166,7 @@ The following practices are used to reduce accidental exposure of sensitive conf
 
 Repository maintainers should periodically review dependency updates, environment configuration, and exposed deployment settings.
 
-## 7. Known Security Limitations
+## 8. Known Security Limitations
 
 Security controls are not guarantees of complete protection.
 
@@ -164,7 +180,7 @@ The current architecture has the following limitations:
 
 These limitations should be considered when extending the application or deploying it at a larger scale.
 
-## 8. Reporting a Security Vulnerability
+## 9. Reporting a Security Vulnerability
 
 If you discover a security vulnerability or an unintended exposure of sensitive information, please contact me directly.
 

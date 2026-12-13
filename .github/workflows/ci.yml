@@ -1,0 +1,45 @@
+name: Portfolio CI & Knowledge Sync
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      AI_PROVIDER: mock
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate canonical knowledge base
+        run: npm run knowledge:validate
+
+      - name: Build RAG index and portfolio manifest
+        run: npm run knowledge:index
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run unit & integration tests
+        run: npm run test
+
+      - name: Run AI evaluation benchmark
+        run: npm run test:ai
+
+      - name: Run production Next.js build
+        run: npm run build

@@ -28,8 +28,13 @@ import {
   ToolCallMetadata,
   ToolCallPayload,
 } from '@/lib/agent/tool-metadata';
+import {
+  PortfolioManifest,
+  isSafeHttpOrMailOrRelativeUrl,
+} from '@/lib/content/schema';
 
 interface ChatContainerProps {
+  manifest: PortfolioManifest;
   onOpenProject?: (projectId: string) => void;
   onNavigateSection?: (sectionId: string) => void;
   onSwitchToExplore?: () => void;
@@ -38,14 +43,6 @@ interface ChatContainerProps {
   onSetSidebarOpen?: (open: boolean) => void;
   className?: string;
 }
-
-const VERIFIED_SUGGESTED_PROMPTS = [
-  'Who is Afsar?',
-  'What projects has he built?',
-  'What technologies does he use?',
-  'Tell me about RedactVision Agent',
-  'What is his education?',
-];
 
 function hydrateMessage(stored: StoredMessage): MessageItem {
   const ui = fromStoredMessage(stored);
@@ -70,6 +67,7 @@ function hasRenderableContent(msg: MessageItem): boolean {
 }
 
 export function ChatContainer({
+  manifest,
   onOpenProject,
   onNavigateSection,
   onSwitchToExplore,
@@ -78,6 +76,17 @@ export function ChatContainer({
   onSetSidebarOpen,
   className = '',
 }: ChatContainerProps) {
+  const ownerShort = manifest.owner.shortName || 'Afsar';
+  const suggestedPrompts = manifest.suggestedPrompts;
+  const externalUrls = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const link of manifest.externalLinks) {
+      if (isSafeHttpOrMailOrRelativeUrl(link.url)) {
+        map[link.platform] = link.url;
+      }
+    }
+    return map;
+  }, [manifest.externalLinks]);
   const [messages, setMessages] = React.useState<MessageItem[]>([]);
   const [sessions, setSessions] = React.useState<SessionSummary[]>([]);
   const [activeSessionId, setActiveSessionIdState] = React.useState<string | null>(null);
@@ -193,21 +202,19 @@ export function ChatContainer({
         onNavigateSection?.(section);
       } else if (name === 'openProject') {
         const projectId = (args.projectId as string) || '';
-        if (projectId) onOpenProject?.(projectId);
+        const isKnown = manifest.projects.some((p) => p.id === projectId);
+        if (projectId && isKnown) onOpenProject?.(projectId);
       } else if (name === 'openResume') {
-        window.open('/resume.pdf', '_blank');
+        window.open('/resume.pdf', '_blank', 'noopener,noreferrer');
       } else if (name === 'openExternalLink') {
-        const platform = (args.platform as string) || 'github';
-        const urls: Record<string, string> = {
-          github: 'https://github.com/AfsarAI',
-          linkedin: 'https://www.linkedin.com/in/afsarai/',
-          leetcode: 'https://leetcode.com/u/afsar_ai_/',
-          email: 'mailto:23f2002023@ds.study.iitm.ac.in',
-        };
-        if (urls[platform]) window.open(urls[platform], '_blank');
+        const platform = (args.platform as string) || '';
+        const targetUrl = externalUrls[platform];
+        if (targetUrl && isSafeHttpOrMailOrRelativeUrl(targetUrl)) {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        }
       }
     },
-    [onNavigateSection, onOpenProject]
+    [onNavigateSection, onOpenProject, manifest.projects, externalUrls]
   );
 
   const handleStopStreaming = React.useCallback(() => {
@@ -416,7 +423,7 @@ export function ChatContainer({
                 );
               }
             } else if (parsed.type === 'tool_call' && parsed.toolCall) {
-              const richCall = getToolCallMetadata(parsed.toolCall);
+              const richCall = getToolCallMetadata(parsed.toolCall, manifest);
               const sig = `${richCall.name}:${JSON.stringify(richCall.arguments)}`;
               if (
                 !detectedToolCalls.some(
@@ -453,7 +460,7 @@ export function ChatContainer({
                     content:
                       accumulatedText.trim().length > 0
                         ? accumulatedText
-                        : buildToolFallbackSummary(detectedToolCalls),
+                        : buildToolFallbackSummary(detectedToolCalls, manifest),
                     createdAt: new Date().toISOString(),
                     toolCall: detectedToolCalls[0],
                     toolCalls: [...detectedToolCalls],
@@ -479,15 +486,22 @@ export function ChatContainer({
         }
       }
 
-      // Generate context-aware followups
+      // Generate dynamic context-aware followups from manifest
       const suggestedFollowups: string[] = [];
       const lower = trimmedPrompt.toLowerCase();
+      const topFeatured = manifest.projects.find((p) => p.featured) || manifest.projects[0];
+      const topProjectLabel = topFeatured
+        ? topFeatured.title.split(/\s+[—–]\s+/)[0].trim()
+        : '';
+
       if (lower.includes('project') || lower.includes('build')) {
-        suggestedFollowups.push('Open Projects Section', 'Tell me about RedactVision Agent');
+        suggestedFollowups.push('Open Projects Section');
+        if (topProjectLabel) suggestedFollowups.push(`Tell me about ${topProjectLabel}`);
       } else if (lower.includes('who') || lower.includes('about')) {
         suggestedFollowups.push('What projects has he built?', 'What is his education?');
       } else if (lower.includes('skill') || lower.includes('technolog')) {
-        suggestedFollowups.push('Tell me about RedactVision Agent', 'What did he do at SGBC?');
+        if (topProjectLabel) suggestedFollowups.push(`Tell me about ${topProjectLabel}`);
+        suggestedFollowups.push('Tell me about his work experience');
       } else {
         suggestedFollowups.push('What projects has he built?', 'What technologies does he use?');
       }
@@ -497,7 +511,7 @@ export function ChatContainer({
         accumulatedText.trim().length > 0
           ? accumulatedText
           : detectedToolCalls.length > 0
-          ? buildToolFallbackSummary(detectedToolCalls)
+          ? buildToolFallbackSummary(detectedToolCalls, manifest)
           : accumulatedText;
 
       const finalAssistantMsg: MessageItem = {
@@ -607,17 +621,17 @@ export function ChatContainer({
           {/* Greeting Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-2/90 border border-border text-xs text-muted mb-8 shadow-sm">
             <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-            <span className="font-medium text-foreground">Afsar AI</span>
+            <span className="font-medium text-foreground">{ownerShort} AI</span>
             <span className="text-border">·</span>
             <span>Interactive Portfolio Assistant</span>
           </div>
 
           {/* Hero Greeting */}
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground mb-3">
-            Hi, I&apos;m Afsar 👋
+            Hi, I&apos;m {ownerShort} 👋
           </h1>
           <p className="text-base sm:text-lg text-muted mb-10 max-w-md mx-auto leading-relaxed">
-            Ask anything about my projects, engineering background, skills, or portfolio.
+            {manifest.owner.tagline || 'Ask anything about my projects, engineering background, skills, or portfolio.'}
           </p>
 
           {/* Central Chat Input */}
@@ -626,7 +640,7 @@ export function ChatContainer({
               onSendMessage={handleSendMessage}
               isStreaming={isStreaming}
               onStopStreaming={handleStopStreaming}
-              placeholder="Ask anything about Afsar..."
+              placeholder={`Ask anything about ${ownerShort}...`}
               autoFocus
             />
           </div>
@@ -637,7 +651,7 @@ export function ChatContainer({
               Try asking
             </span>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {VERIFIED_SUGGESTED_PROMPTS.map((prompt, idx) => (
+              {suggestedPrompts.map((prompt, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendMessage(prompt)}
@@ -666,7 +680,7 @@ export function ChatContainer({
             <div className="flex items-center gap-2 text-xs text-muted min-w-0">
               <Sparkles className="h-3.5 w-3.5 text-accent-light flex-shrink-0" />
               <span className="font-medium text-foreground truncate">
-                {activeSessionMeta?.title || 'Conversation with Afsar AI'}
+                {activeSessionMeta?.title || `Conversation with ${ownerShort} AI`}
               </span>
               {restoredSessionId === activeSessionId && (
                 <span className="hidden sm:inline-flex items-center gap-1 ml-1 px-2 py-0.5 rounded-md bg-surface-2/80 border border-white/[0.08] text-[10px] text-muted font-mono flex-shrink-0">
@@ -716,10 +730,13 @@ export function ChatContainer({
               <ChatMessage
                 key={msg.id}
                 message={msg}
+                manifest={manifest}
                 onNavigate={(url) => {
                   if (url.startsWith('#projects?id=')) {
                     const projId = url.split('=')[1];
                     onOpenProject?.(projId);
+                  } else if (url === '#resume') {
+                    window.open('/resume.pdf', '_blank', 'noopener,noreferrer');
                   } else if (url.startsWith('#')) {
                     onNavigateSection?.(url.slice(1));
                   }

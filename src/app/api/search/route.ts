@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
     section: r.chunk.section,
     category: r.chunk.category,
     sourceUrl: r.chunk.sourceUrl,
+    matchType: r.matchType,
     score: Math.round(r.score * 100) / 100,
     snippet: r.chunk.content.slice(0, 160).replace(/\[Document:[^\]]+\]\n?/, '') + '...',
   }));

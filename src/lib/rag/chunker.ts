@@ -1,4 +1,5 @@
 import { ContentItem } from '../content/schema';
+import { computeDenseEmbedding } from './embeddings';
 import { KnowledgeChunk } from './types';
 
 const STOP_WORDS = new Set([
@@ -25,7 +26,7 @@ export function tokenizeText(text: string): string[] {
     .filter((token) => token.length > 1 && !STOP_WORDS.has(token));
 }
 
-function determineSourceUrl(item: ContentItem, sectionName: string): string {
+function determineSourceUrl(item: ContentItem): string {
   const cat = item.metadata.category;
   const id = item.metadata.id;
 
@@ -45,7 +46,7 @@ function determineSourceUrl(item: ContentItem, sectionName: string): string {
 }
 
 export function chunkMarkdownDocument(item: ContentItem): KnowledgeChunk[] {
-  const lines = item.content.split('\n');
+  const lines = item.content.replace(/\r\n/g, '\n').split('\n');
   const chunks: KnowledgeChunk[] = [];
 
   let currentSectionTitle = item.metadata.title;
@@ -63,6 +64,8 @@ export function chunkMarkdownDocument(item: ContentItem): KnowledgeChunk[] {
       const chunkId = `${item.metadata.id}#${sectionSlug || chunkIndex}`;
       const contextPrefix = `[Document: ${item.metadata.title} | Section: ${currentSectionTitle} | Category: ${item.metadata.category}]\n`;
       const fullText = contextPrefix + rawContent;
+      const tagsText = (item.metadata.tags || []).join(' ');
+      const semanticText = `${item.metadata.title} ${currentSectionTitle} ${tagsText} ${rawContent}`;
 
       chunks.push({
         id: chunkId,
@@ -72,8 +75,9 @@ export function chunkMarkdownDocument(item: ContentItem): KnowledgeChunk[] {
         category: item.metadata.category,
         content: fullText,
         tags: item.metadata.tags || [],
-        sourceUrl: determineSourceUrl(item, currentSectionTitle),
-        tokens: tokenizeText(`${item.metadata.title} ${currentSectionTitle} ${rawContent} ${(item.metadata.tags || []).join(' ')}`),
+        sourceUrl: determineSourceUrl(item),
+        tokens: tokenizeText(semanticText),
+        embedding: computeDenseEmbedding(semanticText),
       });
       chunkIndex++;
     }

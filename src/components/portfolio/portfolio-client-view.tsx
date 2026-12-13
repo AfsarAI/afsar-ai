@@ -1,16 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import { ProjectItem } from '@/lib/content/schema';
+import { PortfolioData } from '@/lib/content/schema';
 import { Navbar, ViewMode } from './navbar';
 import { ProjectsSection } from './projects-section';
 import { AboutSection } from './about-section';
 import { ExperienceSection } from './experience-section';
 import { EducationSection } from './education-section';
 import { SkillsSection } from './skills-section';
+import { AchievementsSection } from './achievements-section';
 import { ContactSection } from './contact-section';
 import { Footer } from './footer';
 import { ChatContainer } from '@/components/ai/chat-container';
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer';
+import { Card } from '@/components/ui/card';
 import { Sparkles, Compass, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,10 +23,12 @@ import {
 } from '@/lib/chat-storage';
 
 interface PortfolioClientViewProps {
-  projects: ProjectItem[];
+  portfolio: PortfolioData;
 }
 
-export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
+export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
+  const { manifest, projects } = portfolio;
+  const ownerShort = manifest.owner.shortName || 'Afsar';
   const [viewMode, setViewMode] = React.useState<ViewMode>('ask');
   const [activeProjectId, setActiveProjectId] = React.useState<string | null>(null);
   const [highlightedSection, setHighlightedSection] = React.useState<string | null>(null);
@@ -116,6 +121,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
 
       {/* Top Navbar with Mode Selector */}
       <Navbar
+        manifest={manifest}
         viewMode={viewMode}
         onSelectMode={(mode) => setViewMode(mode)}
         onNavigateSection={handleNavigateSection}
@@ -140,6 +146,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
           aria-hidden={viewMode !== 'ask'}
         >
           <ChatContainer
+            manifest={manifest}
             isVisible={viewMode === 'ask'}
             sidebarOpen={sidebarOpen}
             onSetSidebarOpen={handleSetSidebarOpen}
@@ -157,7 +164,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
               <div className="flex items-center gap-2.5 text-xs text-muted text-center sm:text-left">
                 <Compass className="h-4 w-4 text-accent-light flex-shrink-0" />
                 <span>
-                  Browsing <strong className="text-foreground">Manual Portfolio</strong>. You can ask Afsar AI questions about any section at any time.
+                  Browsing <strong className="text-foreground">Manual Portfolio</strong>. You can ask {ownerShort} AI questions about any section at any time.
                 </span>
               </div>
               <Button
@@ -188,7 +195,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
               id="about"
               className={highlightedSection === 'about' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
             >
-              <AboutSection />
+              <AboutSection about={portfolio.about} />
             </div>
 
             {/* Experience */}
@@ -196,7 +203,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
               id="experience"
               className={highlightedSection === 'experience' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
             >
-              <ExperienceSection />
+              <ExperienceSection experience={portfolio.experience} />
             </div>
 
             {/* Education */}
@@ -204,7 +211,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
               id="education"
               className={highlightedSection === 'education' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
             >
-              <EducationSection />
+              <EducationSection education={portfolio.education} />
             </div>
 
             {/* Skills */}
@@ -212,19 +219,49 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
               id="skills"
               className={highlightedSection === 'skills' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
             >
-              <SkillsSection />
+              <SkillsSection skills={portfolio.skills} />
             </div>
+
+            {/* Achievements */}
+            <div
+              id="achievements"
+              className={highlightedSection === 'achievements' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
+            >
+              <AchievementsSection achievements={portfolio.achievements} />
+            </div>
+
+            {/* Any custom profile sections added dynamically to content/profile/ */}
+            {portfolio.customProfileSections.map((custom) => (
+              <section
+                key={custom.metadata.id}
+                id={custom.metadata.id}
+                className={`py-20 px-4 sm:px-6 max-w-6xl mx-auto border-t border-border/40 ${
+                  highlightedSection === custom.metadata.id ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''
+                }`}
+              >
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-6">
+                  {custom.metadata.title}
+                </h2>
+                <Card className="p-6 sm:p-8 border-border">
+                  <MarkdownRenderer content={custom.content} size="base" />
+                </Card>
+              </section>
+            ))}
 
             {/* Contact */}
             <div
               id="contact"
               className={highlightedSection === 'contact' ? 'ring-2 ring-accent/60 rounded-3xl transition-all' : ''}
             >
-              <ContactSection />
+              <ContactSection
+                contact={portfolio.contact}
+                links={portfolio.links}
+                ownerName={manifest.owner.name}
+              />
             </div>
 
             {/* Footer */}
-            <Footer />
+            <Footer ownerName={manifest.owner.name} />
           </div>
         )}
       </main>
@@ -242,7 +279,7 @@ export function PortfolioClientView({ projects }: PortfolioClientViewProps) {
             className="rounded-full shadow-2xl shadow-accent/20 gap-2 px-5 h-12"
           >
             <Sparkles className="h-4 w-4" />
-            <span className="font-semibold text-sm">Ask Afsar AI</span>
+            <span className="font-semibold text-sm">Ask {ownerShort} AI</span>
           </Button>
         </div>
       )}

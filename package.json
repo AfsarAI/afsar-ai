@@ -4,11 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run knowledge:index && next build",
+    "prebuild": "npm run knowledge:sync",
+    "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "knowledge:validate": "tsx scripts/validate-knowledge.ts",
     "knowledge:index": "tsx scripts/index-knowledge.ts",
+    "knowledge:sync": "npm run knowledge:validate && npm run knowledge:index",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ai": "tsx scripts/run-ai-eval.ts"

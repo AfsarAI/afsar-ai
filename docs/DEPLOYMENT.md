@@ -30,15 +30,25 @@ git push origin main
    - Build Command: `npm run build`
    - Output Directory: `.next`
 4. Expand **Environment Variables** and add:
-   - `GROQ_API_KEY`: Your Groq API key (`gsk_...`)
-   - `AI_PROVIDER`: `groq`
-   - `NEXT_PUBLIC_SITE_URL`: `https://your-portfolio.vercel.app` (update after deployment)
+   - **AI & Site**:
+     - `GROQ_API_KEY`: Your Groq API key (`gsk_...`)
+     - `AI_PROVIDER`: `groq`
+     - `NEXT_PUBLIC_SITE_URL`: `https://afsar-ai.vercel.app` (your live Vercel URL)
+   - **Owner-Protected `/admin` Studio & Git-as-a-Database**:
+     - `ADMIN_PASSWORD`: Strong owner passphrase (min 8 chars)
+     - `ADMIN_SESSION_SECRET`: 32+ char random hex string (`openssl rand -hex 32`)
+     - `ADMIN_GITHUB_OWNER`: `AfsarAI`
+     - `GITHUB_TOKEN`: Fine-grained GitHub PAT scoped strictly to `AfsarAI/afsar-ai` with **Contents: Read and write** (plus optional **Deployments: Read-only** to show deploy status in `/admin`)
+     - `GITHUB_OWNER`: `AfsarAI`
+     - `GITHUB_REPO`: `afsar-ai`
+     - `GITHUB_BRANCH`: `main`
+     - *(Optional)* `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET` with Authorization callback URL set to `https://afsar-ai.vercel.app/api/admin/auth/github/callback`
 5. Click **"Deploy"**.
 
 ---
 
 ## 4. Configure Database & Vector Store
-- **None Required!** The hybrid vector and BM25 index is generated at build time (`npm run knowledge:index`) and bundled in-memory into the serverless deployment. There is zero external database to configure, maintain, or pay for.
+- **None Required!** Git (`content/` in `AfsarAI/afsar-ai`) acts as the database (`₹0/mo`). On every deploy, `npm run build` automatically executes `prebuild` (`npm run knowledge:sync` -> `knowledge:validate && knowledge:index`), validating all Markdown/frontmatter schemas and regenerating the 384-dim dense embeddings + BM25 index (`data/knowledge-index.json`) and typed manifest (`data/portfolio-manifest.json`).
 
 ---
 
@@ -63,16 +73,20 @@ Once the build completes:
 
 ---
 
-## 7. Future Content Updates
-Whenever you want to add a project, skill, or achievement:
-1. Edit the relevant file in `content/projects/` or `content/profile/`.
-2. Commit and push to GitHub:
+## 7. Future Content Updates (Two Zero-Friction Workflows)
+Whenever you want to add a weekly project, update your CGPA, or edit an internship:
+1. **Option A — Owner `/admin` Studio (Live Browser UI):**
+   - Navigate directly to `https://afsar-ai.vercel.app/admin` and sign in as owner.
+   - Use **Visual Form** (e.g., quick CGPA update in Education), **Import from GitHub Repo** (paste any repo URL to auto-generate a project draft), **Upload `.md`/`.txt` or Raw Notes**, or **Update `resume.pdf`**.
+   - Click **Validate & Publish to GitHub** -> commits directly to `main` via GitHub REST API.
+2. **Option B — Direct GitHub Web / Local Git Edit:**
+   - Edit any Markdown file under `content/projects/` or `content/profile/` and commit/push to `main`:
    ```bash
    git add content/
    git commit -m "content: update project details"
    git push origin main
    ```
-3. Vercel automatically re-runs `npm run build` (which re-validates and re-indexes the knowledge base) and deploys within 60 seconds!
+3. In both options, Vercel automatically triggers `npm run build` (which runs `prebuild` -> `knowledge:validate` -> `knowledge:index` -> `next build`) and updates the live UI, Agentic Tools, and Hybrid RAG index within ~60 seconds!
 
 ---
 

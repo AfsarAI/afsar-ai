@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
 import { loadProjects } from '@/lib/content/loader';
+import { loadPortfolioManifest } from '@/lib/content/portfolio-data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Github, ExternalLink, Calendar, UserCheck, Layers } from 'lucide-react';
+import { MarkdownRenderer } from '@/components/ui/markdown-renderer';
+import { ArrowLeft, Github, ExternalLink, Calendar, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
@@ -20,12 +22,13 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params;
   const projects = loadProjects();
+  const manifest = loadPortfolioManifest();
   const project = projects.find((p) => p.slug === slug);
 
-  if (!project) return { title: 'Project Not Found | Mohd Afsar' };
+  if (!project) return { title: `Project Not Found | ${manifest.owner.name}` };
 
   return {
-    title: `${project.metadata.title} | Mohd Afsar Portfolio`,
+    title: `${project.metadata.title} | ${manifest.owner.name} Portfolio`,
     description: project.metadata.subtitle || `Detailed architecture and overview of ${project.metadata.title}`,
   };
 }
@@ -110,43 +113,19 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               </Button>
             </a>
           )}
+          {metadata.video && (
+            <a href={metadata.video} target="_blank" rel="noopener noreferrer">
+              <Button variant="secondary" size="sm" className="gap-2">
+                <ExternalLink className="h-4 w-4" />
+                <span>Demo Video</span>
+              </Button>
+            </a>
+          )}
         </div>
 
-        {/* Content Body */}
-        <div className="space-y-5 text-sm sm:text-base text-foreground/90 leading-relaxed font-sans">
-          {content.split('\n\n').map((paragraph, idx) => {
-            if (paragraph.startsWith('## ')) {
-              return (
-                <h2
-                  key={idx}
-                  className="text-xl sm:text-2xl font-bold text-foreground pt-6 border-t border-border/40 flex items-center gap-2"
-                >
-                  <Layers className="h-5 w-5 text-accent" />
-                  {paragraph.replace('## ', '')}
-                </h2>
-              );
-            }
-            if (paragraph.startsWith('> ')) {
-              return (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-surface-1 border-l-4 border-accent text-sm text-muted leading-relaxed"
-                >
-                  {paragraph.replace('> ', '')}
-                </div>
-              );
-            }
-            if (paragraph.startsWith('1. ') || paragraph.startsWith('- ')) {
-              return (
-                <ul key={idx} className="space-y-2 pl-5 list-disc text-muted">
-                  {paragraph.split('\n').map((item, i) => (
-                    <li key={i}>{item.replace(/^(\d+\.|\-)\s+/, '')}</li>
-                  ))}
-                </ul>
-              );
-            }
-            return <p key={idx}>{paragraph}</p>;
-          })}
+        {/* Content Body — Full Markdown Fidelity */}
+        <div className="text-sm sm:text-base text-foreground/90 leading-relaxed font-sans">
+          <MarkdownRenderer content={content} size="base" />
         </div>
 
         {/* Footer Navigation */}

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { BaseFrontmatterSchema, ProjectFrontmatterSchema } from '../src/lib/content/schema';
+import { loadPortfolioData } from '../src/lib/content/portfolio-data';
 
 function validateKnowledgeBase() {
   console.log('🔍 Validating canonical portfolio knowledge base...');
@@ -17,14 +18,15 @@ function validateKnowledgeBase() {
   let hasErrors = false;
 
   function walk(dir: string) {
-    const files = fs.readdirSync(dir);
+    const files = fs.readdirSync(dir).sort();
     for (const file of files) {
       const fullPath = path.join(dir, file);
       if (fs.statSync(fullPath).isDirectory()) {
         walk(fullPath);
       } else if (file.endsWith('.md')) {
         totalFiles++;
-        const relPath = path.relative(contentDir, fullPath);
+        const relPath = path.relative(contentDir, fullPath).replace(/\\/g, '/');
+        const slug = path.basename(file, '.md');
         const rawContent = fs.readFileSync(fullPath, 'utf8');
 
         try {
@@ -40,8 +42,16 @@ function validateKnowledgeBase() {
           }
           seenIds.add(validated.id);
 
+          if (isProject && validated.id !== slug) {
+            console.error(
+              `❌ Project ID mismatch in ${relPath}: frontmatter id "${validated.id}" must match filename "${slug}.md"`
+            );
+            hasErrors = true;
+          }
+
           if (!content.trim()) {
-            console.warn(`⚠️ Warning: ${relPath} has an empty body.`);
+            console.error(`❌ Empty markdown body in ${relPath}`);
+            hasErrors = true;
           }
 
           console.log(`  ✓ Validated: ${relPath} (ID: ${validated.id})`);
@@ -54,6 +64,18 @@ function validateKnowledgeBase() {
   }
 
   walk(contentDir);
+
+  if (!hasErrors) {
+    try {
+      const portfolio = loadPortfolioData(contentDir);
+      console.log(
+        `  ✓ Manifest compiled: ${portfolio.manifest.projects.length} projects, ${portfolio.manifest.sections.length} sections, ${portfolio.manifest.externalLinks.length} external links.`
+      );
+    } catch (err) {
+      console.error('❌ Portfolio manifest compilation failed:', err);
+      hasErrors = true;
+    }
+  }
 
   if (hasErrors) {
     console.error('\n❌ Knowledge base validation FAILED with errors.');

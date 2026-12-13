@@ -37,7 +37,7 @@ interface ProjectEntity {
 }
 ```
 
-### 1.3 Knowledge Chunk Model (`data/knowledge-index.json`)
+### 1.3 Knowledge Chunk & Typed Portfolio Manifest (`data/knowledge-index.json`, `data/portfolio-manifest.json`)
 ```typescript
 interface KnowledgeChunk {
   id: string;          // e.g. "redactvision-agent#architecture"
@@ -49,7 +49,16 @@ interface KnowledgeChunk {
   tags: string[];
   sourceUrl: string;   // Navigation anchor
   tokens: string[];    // Normalized tokens for BM25
-  embedding?: number[];// Float array vector
+  embedding?: number[];// Deterministic 384-dim dense vector
+}
+
+interface PortfolioManifest {
+  generatedAt: string;
+  owner: { name: string; shortName: string; headline: string; tagline: string; cgpa?: string; emails: Array<{ label: string; address: string }>; phone?: string; whatsappUrl?: string; location?: string };
+  projects: Array<{ id: string; title: string; subtitle?: string; featured: boolean; tags: string[]; github?: string; demo?: string; video?: string; updatedAt: string }>;
+  sections: Array<{ id: string; label: string; title: string; available: boolean }>;
+  externalLinks: Array<{ platform: string; label: string; url: string; handle?: string }>;
+  suggestedPrompts: string[];
 }
 ```
 

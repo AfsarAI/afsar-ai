@@ -30,21 +30,41 @@ export function ProjectsSection({
     }
   }, [activeProjectId, projects]);
 
+  // Derive dynamic filter tabs from actual project metadata & tags
+  const filterTabs = React.useMemo(() => {
+    const tabs: Array<{ id: string; label: string }> = [
+      { id: 'all', label: `All Projects (${projects.length})` },
+    ];
+    if (projects.some((p) => p.metadata.featured) && projects.some((p) => !p.metadata.featured)) {
+      tabs.push({ id: 'featured', label: 'Featured' });
+    }
+    const tagCounts = new Map<string, number>();
+    for (const p of projects) {
+      for (const tag of p.metadata.tags || []) {
+        const key = tag.trim().toLowerCase();
+        if (key) tagCounts.set(key, (tagCounts.get(key) || 0) + 1);
+      }
+    }
+    // Surface top domain tags or common engineering tags present across projects
+    const topTags = Array.from(tagCounts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 3)
+      .map(([tag]) => ({
+        id: `tag:${tag}`,
+        label: tag.replace(/\b\w/g, (c) => c.toUpperCase()),
+      }));
+    return [...tabs, ...topTags];
+  }, [projects]);
+
   const filteredProjects = React.useMemo(() => {
     if (activeFilter === 'all') return projects;
-    if (activeFilter === 'ai') {
-      return projects.filter((p) =>
-        p.metadata.tags?.some((t) => ['ai agent', 'privacy', 'llm'].includes(t.toLowerCase()))
-      );
+    if (activeFilter === 'featured') {
+      return projects.filter((p) => p.metadata.featured);
     }
-    if (activeFilter === 'science') {
+    if (activeFilter.startsWith('tag:')) {
+      const targetTag = activeFilter.slice(4);
       return projects.filter((p) =>
-        p.metadata.tags?.some((t) => ['neuroimaging', 'histology', 'mri', 'sgbc'].includes(t.toLowerCase()))
-      );
-    }
-    if (activeFilter === 'fullstack') {
-      return projects.filter((p) =>
-        p.metadata.tags?.some((t) => ['full stack', 'vue.js', 'django rest', 'workflow automation'].includes(t.toLowerCase()))
+        p.metadata.tags?.some((t) => t.trim().toLowerCase() === targetTag)
       );
     }
     return projects;
@@ -76,16 +96,11 @@ export function ProjectsSection({
 
         {/* Category Filters */}
         <div className="flex items-center gap-1.5 p-1 bg-surface-1 border border-border/80 rounded-xl overflow-x-auto">
-          {[
-            { id: 'all', label: 'All Projects' },
-            { id: 'ai', label: 'AI & Agents' },
-            { id: 'science', label: 'Neuroimaging' },
-            { id: 'fullstack', label: 'Full Stack' },
-          ].map((tab) => (
+          {filterTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                 activeFilter === tab.id
                   ? 'bg-surface-3 text-foreground font-semibold shadow-sm'
                   : 'text-muted hover:text-foreground'

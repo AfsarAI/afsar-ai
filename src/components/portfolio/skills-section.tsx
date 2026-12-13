@@ -1,47 +1,24 @@
 import * as React from 'react';
 import { Cpu, Terminal, Code2, Database, Brain, Layers, Wrench } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { ParsedSkills } from '@/lib/content/schema';
 
-const SKILL_CATEGORIES = [
-  {
-    title: 'Languages',
-    icon: Code2,
-    skills: ['Python', 'TypeScript', 'JavaScript', 'Java', 'SQL'],
-    accent: 'text-accent-light',
-  },
-  {
-    title: 'Frontend Frameworks',
-    icon: Layers,
-    skills: ['React', 'Next.js', 'Angular', 'Vue.js', 'Tailwind CSS', 'HTML5 Canvas'],
-    accent: 'text-accent-light',
-  },
-  {
-    title: 'Backend & APIs',
-    icon: Terminal,
-    skills: ['FastAPI', 'Django', 'Django REST', 'Flask', 'REST APIs', 'Pydantic'],
-    accent: 'text-accent-light',
-  },
-  {
-    title: 'Databases & Storage',
-    icon: Database,
-    skills: ['PostgreSQL', 'SQLite', 'Schema Design', 'Query Optimization'],
-    accent: 'text-accent-light',
-  },
-  {
-    title: 'AI, ML & Agentic Systems',
-    icon: Brain,
-    skills: ['PyTorch', 'Scikit-Learn', 'Pandas', 'NumPy', 'Tool Calling', 'Hybrid RAG', 'Prompt Eng.'],
-    accent: 'text-accent-light',
-  },
-  {
-    title: 'Developer Tools & OS',
-    icon: Wrench,
-    skills: ['Git', 'GitHub', 'Linux (Ubuntu)', 'VS Code', 'IntelliJ IDEA', 'Postman'],
-    accent: 'text-accent-light',
-  },
-];
+interface SkillsSectionProps {
+  skills: ParsedSkills;
+}
 
-export function SkillsSection() {
+function getCategoryIcon(title: string) {
+  const lower = title.toLowerCase();
+  if (lower.includes('language')) return Code2;
+  if (lower.includes('frontend')) return Layers;
+  if (lower.includes('backend') || lower.includes('api')) return Terminal;
+  if (lower.includes('database') || lower.includes('storage')) return Database;
+  if (lower.includes('ai') || lower.includes('machine') || lower.includes('agent')) return Brain;
+  if (lower.includes('tool') || lower.includes('environment')) return Wrench;
+  return Cpu;
+}
+
+export function SkillsSection({ skills }: SkillsSectionProps) {
   return (
     <section id="skills" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto border-t border-border/40">
       <div className="mb-10">
@@ -50,32 +27,33 @@ export function SkillsSection() {
           <span>Technical Toolkit</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-          Skills & Technologies
+          {skills.title}
         </h2>
-        <p className="text-sm text-muted mt-2 max-w-xl">
-          Practical experience across modern language runtimes, machine learning toolkits, and robust database layers.
-        </p>
+        {skills.intro && (
+          <p className="text-sm text-muted mt-2 max-w-xl">{skills.intro}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {SKILL_CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
+        {skills.categories.map((cat) => {
+          const Icon = getCategoryIcon(cat.title);
           return (
             <Card key={cat.title} className="p-6 border-border hover:border-accent/40 transition-colors">
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="p-2 rounded-xl bg-surface-2 border border-border">
-                  <Icon className={`h-4 w-4 ${cat.accent}`} />
+                  <Icon className="h-4 w-4 text-accent-light" />
                 </div>
                 <h3 className="text-sm font-semibold text-foreground">{cat.title}</h3>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                {cat.skills.map((skill) => (
+                {cat.items.map((item) => (
                   <span
-                    key={skill}
+                    key={item.name}
+                    title={item.detail || item.name}
                     className="px-2.5 py-1 rounded-lg bg-surface-2 text-xs text-foreground/80 font-mono border border-border hover:border-accent/40 hover:text-foreground transition-colors"
                   >
-                    {skill}
+                    {item.name}
                   </span>
                 ))}
               </div>

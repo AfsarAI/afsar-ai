@@ -1,49 +1,63 @@
 import { z } from 'zod';
-
-export const OpenSectionSchema = z.object({
-  section: z.enum(['about', 'projects', 'experience', 'education', 'skills', 'achievements', 'contact']),
-});
-
-export const OpenProjectSchema = z.object({
-  projectId: z.enum(['redactvision-agent', 'stroke2d', 'civic-services-platform', 'quizmaster']),
-});
-
-export const OpenResumeSchema = z.object({}).optional();
-
-export const OpenExternalLinkSchema = z.object({
-  platform: z.enum(['github', 'linkedin', 'leetcode', 'email']),
-});
+import { loadPortfolioManifest } from '../content/portfolio-data';
+import { PortfolioManifest, isSafeHttpOrMailOrRelativeUrl } from '../content/schema';
 
 export type ValidatedToolCall =
-  | { name: 'openSection'; arguments: z.infer<typeof OpenSectionSchema> }
-  | { name: 'openProject'; arguments: z.infer<typeof OpenProjectSchema> }
+  | { name: 'openSection'; arguments: { section: string } }
+  | { name: 'openProject'; arguments: { projectId: string } }
   | { name: 'openResume'; arguments: Record<string, never> }
-  | { name: 'openExternalLink'; arguments: z.infer<typeof OpenExternalLinkSchema> };
+  | { name: 'openExternalLink'; arguments: { platform: string } };
 
-export function validateToolCall(name: string, rawArgs: unknown): { valid: boolean; call?: ValidatedToolCall; error?: string } {
+function buildEnumSchema(values: string[], fieldName: string) {
+  if (values.length === 0) {
+    return z.never({ errorMap: () => ({ message: `No allowlisted ${fieldName} available` }) });
+  }
+  const [first, ...rest] = values;
+  return z.enum([first, ...rest]);
+}
+
+export function validateToolCall(
+  name: string,
+  rawArgs: unknown,
+  manifest?: PortfolioManifest
+): { valid: boolean; call?: ValidatedToolCall; error?: string } {
   try {
-    const argsObj = typeof rawArgs === 'string' ? JSON.parse(rawArgs) : (rawArgs || {});
+    const m = manifest || loadPortfolioManifest();
+    const argsObj = typeof rawArgs === 'string' ? JSON.parse(rawArgs) : rawArgs || {};
+
+    const sectionIds = m.sections.map((s) => s.id);
+    const projectIds = m.projects.map((p) => p.id);
+    const safePlatforms = m.externalLinks
+      .filter((l) => isSafeHttpOrMailOrRelativeUrl(l.url))
+      .map((l) => l.platform);
 
     switch (name) {
       case 'openSection': {
-        const validated = OpenSectionSchema.parse(argsObj);
+        const schema = z.object({ section: buildEnumSchema(sectionIds, 'section') });
+        const validated = schema.parse(argsObj);
         return { valid: true, call: { name: 'openSection', arguments: validated } };
       }
       case 'openProject': {
-        const validated = OpenProjectSchema.parse(argsObj);
+        const schema = z.object({ projectId: buildEnumSchema(projectIds, 'projectId') });
+        const validated = schema.parse(argsObj);
         return { valid: true, call: { name: 'openProject', arguments: validated } };
       }
       case 'openResume': {
+        z.object({}).optional().parse(argsObj);
         return { valid: true, call: { name: 'openResume', arguments: {} } };
       }
       case 'openExternalLink': {
-        const validated = OpenExternalLinkSchema.parse(argsObj);
+        const schema = z.object({ platform: buildEnumSchema(safePlatforms, 'platform') });
+        const validated = schema.parse(argsObj);
         return { valid: true, call: { name: 'openExternalLink', arguments: validated } };
       }
       default:
         return { valid: false, error: `Unauthorized or unrecognized tool: ${name}` };
     }
   } catch (err) {
-    return { valid: false, error: `Invalid arguments for tool ${name}: ${err instanceof Error ? err.message : String(err)}` };
+    return {
+      valid: false,
+      error: `Invalid arguments for tool ${name}: ${err instanceof Error ? err.message : String(err)}`,
+    };
   }
 }

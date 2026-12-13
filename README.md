@@ -63,13 +63,17 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
 
 - **⚡ Agentic UI Navigation & Action Cards:** The assistant can interact with the portfolio interface through allowlisted actions (`openSection`, `openProject`, `openResume`, `openExternalLink`) and renders clickable confirmation cards with safe textual summaries even if an LLM emits tool-only turns.
 
-- **🔍 Multi-Turn Hybrid RAG:** Combines BM25 lexical ranking, dense-vector cosine similarity, Reciprocal Rank Fusion, and selective follow-up query resolution (`buildRetrievalQuery`) to retrieve relevant portfolio information across multi-turn conversations.
+- **🔍 Multi-Turn Hybrid RAG:** Combines BM25 lexical ranking, 384-dim deterministic dense-vector cosine similarity, Reciprocal Rank Fusion (RRF), and dynamic follow-up query resolution (`buildRetrievalQuery`) over `data/knowledge-index.json`.
 
-- **🛡️ Multi-Layer Guardrails:** Includes input validation, scope classification, grounded system instructions, tool-parameter allowlists, and IP-based sliding-window rate limiting.
+- **🔄 100% Dynamic Git-as-a-Database Sync:** `content/` (`profile/`, `projects/`, `links/`, `resume/`) is the single canonical source of truth. Portfolio UI sections, Next.js SEO metadata, agentic tool allowlists (`openProject`, `openExternalLink`, `openSection`), suggestion chips, and RAG chunks/embeddings all sync automatically via `npm run knowledge:sync` (`prebuild`).
 
-- **🎨 Rich Markdown & Obsidian HUD:** Features an `#090a0f` dark/glassmorphic interface, full Markdown rendering (headings, tables, blockquotes, syntax-labeled code blocks with copy-to-clipboard), interactive suggestion chips, and responsive mobile/desktop drawers.
+- **🛠️ Owner-Protected `/admin` Studio:** Zero-database, GitHub REST API-backed studio locked strictly to the portfolio owner (`AfsarAI`), featuring structured visual forms + raw Markdown + live preview, **Import from GitHub Repo** auto-drafting, `.md`/`.txt`/raw notes import, and `public/resume.pdf` uploads that commit straight to `main` and trigger automatic Vercel redeploys.
 
-- **📄 Structured Knowledge Source:** Portfolio information is maintained in structured Markdown files under `content/`, with Zod-based schema validation.
+- **🛡️ Multi-Layer Guardrails:** Includes input validation, scope classification, grounded system instructions, dynamic tool-parameter allowlists, timing-safe admin auth with signed `HttpOnly` cookies, path-traversal guards, and IP-based sliding-window rate limiting.
+
+- **🎨 Rich Markdown & Obsidian HUD:** Features an `#090a0f` dark/glassmorphic interface, full Markdown rendering (headings, tables, blockquotes, syntax-labeled code blocks with copy-to-clipboard), dynamic suggestion chips, and responsive mobile/desktop drawers.
+
+- **📄 Structured Knowledge Source:** Portfolio information is maintained in structured Markdown files under `content/`, with Zod-based schema validation and `data/portfolio-manifest.json` generation.
 
 ---
 
@@ -111,12 +115,12 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
        └─────────────────────────────────────┼────────────────┘
                                              │
                                              ▼
-                                ┌───────────────────────────┐
-                                │ LLM Provider Abstraction  │
-                                │                           │
-                                │ Groq / Gemini /           │
-                                │ OpenRouter / MockProvider │
-                                └───────────────────────────┘
+                                ┌──────────────────────────────────┐
+                                │     FallbackLLMProvider Chain    │
+                                │                                  │
+                                │ Groq / Gemini / OpenRouter       │
+                                │ (Offline CI: MockProvider)       │
+                                └──────────────────────────────────┘
 ```
 
 ---
@@ -126,26 +130,27 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
 | Layer | Technologies |
 |---|---|
 | **Frontend** | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Lucide React, clsx, tailwind-merge |
-| **AI & LLM** | Groq Cloud (`llama-3.3-70b-versatile`), Google Gemini (`gemini-2.5-flash`), OpenRouter, MockProvider |
-| **RAG & Search** | Semantic Markdown Chunking, BM25 Lexical Ranking, Dense Vector Similarity, Reciprocal Rank Fusion |
+| **AI & LLM** | Multi-Provider Fallback (`FallbackLLMProvider`: Groq `qwen/qwen3.8-27b` → Gemini `gemini-2.5-flash` → OpenRouter `openrouter/free`), plus `MockProvider` |
+| **RAG & Search** | Semantic Markdown Chunking, BM25 Lexical Ranking, 384d Dense Vector Cosine Similarity, Reciprocal Rank Fusion (RRF) |
 | **Validation & Schema** | Zod, Gray-Matter |
-| **Security** | In-Memory Sliding-Window Rate Limiter, Prompt Injection Filtering, Tool Parameter Allowlists |
+| **Admin & CMS** | Owner-Only `/admin` Studio, GitHub REST API (`AfsarAI/afsar-ai`), GitHub Repo Auto-Importer |
+| **Security** | In-Memory Sliding-Window Rate Limiter, Prompt Injection Filtering, Dynamic Tool Allowlists, Timing-Safe Auth + HMAC `HttpOnly` Cookies |
 | **Browser Persistence** | Client-side `IndexedDB` + `localStorage` (zero-auth multi-session history, citations & tool-action metadata) |
-| **Testing** | Vitest (8 suites / 57 tests), AI Evaluation Benchmark Suite (21 automated test cases) |
-| **Deployment** | Vercel |
+| **Testing** | Vitest (12 suites / 82 tests), AI Evaluation Benchmark Suite (21 automated test cases), GitHub Actions CI |
+| **Deployment** | Vercel (Hobby Plan, ₹0/mo) |
 
 ---
 
 ## 🤖 Agent Tools
 
-The AI assistant can invoke predefined, allowlisted actions to interact with the portfolio interface.
+The AI assistant can invoke predefined, allowlisted actions whose valid parameters are dynamically derived from `content/` and `data/portfolio-manifest.json` at build/runtime.
 
 | Tool | Parameters | Description |
 |---|---|---|
-| `openSection` | `section: 'about' \| 'projects' \| 'experience' \| 'education' \| 'skills' \| 'achievements' \| 'contact'` | Scrolls to and highlights a portfolio section. |
-| `openProject` | `projectId: 'redactvision-agent' \| 'stroke2d' \| 'civic-services-platform' \| 'quizmaster'` | Opens the architectural details modal for a project. |
-| `openResume` | None | Opens or downloads the verified PDF resume. |
-| `openExternalLink` | `platform: 'github' \| 'linkedin' \| 'leetcode' \| 'email'` | Navigates to a verified external profile or contact destination. |
+| `openSection` | `section` (dynamically derived from `content/profile/*` + `projects`) | Scrolls to and highlights a portfolio section. |
+| `openProject` | `projectId` (dynamically derived from `content/projects/*.md` slugs) | Opens the architectural details modal for a project. |
+| `openResume` | None | Opens or downloads the verified PDF resume (`/resume.pdf`). |
+| `openExternalLink` | `platform` (dynamically derived from `content/links/links.md`) | Navigates to a verified external profile or contact destination. |
 
 ---
 
@@ -243,8 +248,7 @@ The actual monthly cost depends on hosting usage, LLM provider selection, API co
 |---|---|---|
 | **Frontend Hosting** | Vercel | Depends on the applicable plan and usage. |
 | **LLM Inference** | Groq Cloud | Depends on API limits and usage. |
-| **Fallback LLM** | Google Gemini API | Depends on API limits and usage. |
-| **Alternative Provider** | OpenRouter | Depends on the selected model and usage. |
+| **Fallback LLM** | Google Gemini, OpenRouter (`openrouter/free`) | Depends on API limits and usage. |
 | **Vector Retrieval** | In-memory application-side retrieval | No separate vector database subscription is required by this architecture. |
 | **Total** | Usage-dependent | Can be ₹0 within applicable free allowances; not guaranteed. |
 

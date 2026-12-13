@@ -32,5 +32,6 @@ npm run test:ai
 ---
 
 ## 3. Coverage & Suites
-- **Unit Suites (`tests/unit/`)**: 8 Vitest suites (`57` tests) covering `chunker`, `retriever`, `guardrails`, `rate-limiter`, `tools`, `markdown-renderer`, `chat-storage` (`IndexedDB` + `localStorage` multi-session persistence), and `tool-metadata-and-rag`.
+- **Unit & Integration Suites (`tests/unit/`)**: 12 Vitest suites (`82` tests) covering `chunker`, `retriever`, `guardrails`, `rate-limiter`, `tools`, `markdown-renderer`, `chat-storage` (`IndexedDB` + `localStorage` multi-session persistence), `tool-metadata-and-rag`, `dynamic-sync`, `admin-security`, `admin-importers`, and `provider-fallback` (priority chain `groq -> gemini -> openrouter`, OpenRouter headers & tool calling, `429`/`500`/SSE-error/timeout failover, cooldown circuit breaker, `AI_PROVIDER=mock` isolation).
 - **AI Evaluation (`tests/ai/`)**: 100% pass rate (`21/21`) across in-scope queries, out-of-scope refusals, hallucination defense, prompt injection defense, and agentic tool invocations.
+- **CI Workflow (`.github/workflows/ci.yml`)**: Automatically runs `knowledge:validate`, `knowledge:index`, `tsc --noEmit`, `npm run test`, `npm run test:ai`, and `npm run build` on every push or PR to `main`.

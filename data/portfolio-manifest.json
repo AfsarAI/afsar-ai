@@ -1,0 +1,211 @@
+{
+  "generatedAt": "2026-12-13T18:20:27.747Z",
+  "owner": {
+    "name": "Mohd Afsar",
+    "shortName": "Afsar",
+    "headline": "Building Systems at the Intersection of AI & Clean Software Design",
+    "tagline": "Ask anything about my projects, engineering background, skills, or portfolio.",
+    "organization": "Sudha Gopalakrishnan Brain Centre (SGBC), IIT Madras",
+    "university": "Indian Institute of Technology Madras (IIT Madras)",
+    "degree": "Bachelor of Science (B.S.) in Data Science and Applications",
+    "cgpa": "8.05 / 10.0",
+    "location": "Chennai, Tamil Nadu & Ambedkar Nagar, Uttar Pradesh, India",
+    "emails": [
+      {
+        "label": "Primary Academic Email",
+        "address": "23f2002023@ds.study.iitm.ac.in",
+        "primary": true
+      },
+      {
+        "label": "Personal Email",
+        "address": "mohammadafsar786921@gmail.com",
+        "primary": false
+      }
+    ],
+    "phone": "+91 8604766241",
+    "whatsappUrl": "https://wa.me/918604766241",
+    "availability": "Open to internships, full-time software engineering roles, and AI research opportunities."
+  },
+  "projects": [
+    {
+      "id": "stroke2d",
+      "title": "Stroke2D — Histology & MRI Neuroimaging Platform",
+      "subtitle": "Brain Stroke Region Visualization & Annotation Tool at SGBC, IIT Madras",
+      "role": "Full Stack Developer Intern @ Sudha Gopalakrishnan Brain Centre",
+      "featured": true,
+      "tags": [
+        "neuroimaging",
+        "histology",
+        "mri",
+        "javascript",
+        "angular",
+        "django",
+        "postgresql",
+        "iit madras",
+        "sgbc"
+      ],
+      "github": "",
+      "demo": "",
+      "video": "",
+      "startDate": "2025-11-17",
+      "endDate": "2026-05-16",
+      "updatedAt": "2026-09-19"
+    },
+    {
+      "id": "redactvision-agent",
+      "title": "RedactVision Agent",
+      "subtitle": "Privacy-Preserving On-Device Browser Agent for ISRO (SIH 26171)",
+      "role": "Lead Systems & AI Engineer (Team ByteForce)",
+      "featured": true,
+      "tags": [
+        "ai agent",
+        "browser extension",
+        "privacy",
+        "typescript",
+        "fastapi",
+        "isro",
+        "sih",
+        "llm"
+      ],
+      "github": "https://github.com/AfsarAI/RedactVision-Agent",
+      "demo": "",
+      "video": "",
+      "startDate": "2025-08-01",
+      "endDate": "2025-10-01",
+      "updatedAt": "2026-09-19"
+    },
+    {
+      "id": "civic-services-platform",
+      "title": "Civic Services Platform",
+      "subtitle": "Pothole Reporting, Dispatch & Resolution Lifecycle Platform",
+      "role": "Full Stack Architect & Developer",
+      "featured": true,
+      "tags": [
+        "civic tech",
+        "workflow automation",
+        "full stack",
+        "gis",
+        "mobile-first",
+        "rest apis"
+      ],
+      "github": "https://github.com/AfsarAI",
+      "demo": "",
+      "video": "",
+      "startDate": "2024-08-01",
+      "endDate": "2024-11-30",
+      "updatedAt": "2026-09-19"
+    },
+    {
+      "id": "quizmaster",
+      "title": "QuizMaster — Full-Stack Evaluation Platform",
+      "subtitle": "Role-Based Quiz Engine with Real-Time Scoring & Automated Workflows",
+      "role": "Full Stack Developer",
+      "featured": false,
+      "tags": [
+        "vue.js",
+        "flask",
+        "django rest",
+        "sqlite",
+        "postgresql",
+        "rbac",
+        "rest apis"
+      ],
+      "github": "https://github.com/AfsarAI",
+      "demo": "",
+      "video": "",
+      "startDate": "2025-02-01",
+      "endDate": "2025-04-30",
+      "updatedAt": "2026-09-19"
+    }
+  ],
+  "sections": [
+    {
+      "id": "projects",
+      "label": "Projects",
+      "title": "Featured Projects",
+      "available": true
+    },
+    {
+      "id": "about",
+      "label": "About",
+      "title": "About Mohd Afsar",
+      "available": true
+    },
+    {
+      "id": "experience",
+      "label": "Experience",
+      "title": "Work Experience & Leadership",
+      "available": true
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "title": "Education",
+      "available": true
+    },
+    {
+      "id": "skills",
+      "label": "Skills",
+      "title": "Technical Skills",
+      "available": true
+    },
+    {
+      "id": "achievements",
+      "label": "Achievements",
+      "title": "Achievements & Milestones",
+      "available": true
+    },
+    {
+      "id": "contact",
+      "label": "Contact",
+      "title": "Contact Information",
+      "available": true
+    }
+  ],
+  "externalLinks": [
+    {
+      "platform": "github",
+      "label": "GitHub",
+      "url": "https://github.com/AfsarAI",
+      "handle": "@AfsarAI"
+    },
+    {
+      "platform": "email",
+      "label": "Primary Academic Email",
+      "url": "mailto:23f2002023@ds.study.iitm.ac.in",
+      "handle": "23f2002023@ds.study.iitm.ac.in"
+    },
+    {
+      "platform": "personal-email",
+      "label": "Personal Email",
+      "url": "mailto:mohammadafsar786921@gmail.com",
+      "handle": "mohammadafsar786921@gmail.com"
+    },
+    {
+      "platform": "linkedin",
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/afsarai/",
+      "handle": "in/afsarai",
+      "note": "Placeholder to update"
+    },
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/u/afsar_ai_/",
+      "handle": "afsar_ai_",
+      "note": "Placeholder to update"
+    }
+  ],
+  "suggestedPrompts": [
+    "Who is Afsar?",
+    "What projects has he built?",
+    "What technologies does he use?",
+    "Tell me about Stroke2D",
+    "What is his education?"
+  ],
+  "stats": {
+    "projectCount": 4,
+    "featuredProjectCount": 3,
+    "skillCount": 23
+  }
+}

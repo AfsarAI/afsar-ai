@@ -1,11 +1,15 @@
 import * as React from 'react';
-import { Heart, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
-export function Footer() {
+interface FooterProps {
+  ownerName: string;
+}
+
+export function Footer({ ownerName }: FooterProps) {
   return (
     <footer className="py-12 px-4 sm:px-6 max-w-6xl mx-auto border-t border-border/40 text-center text-xs text-muted flex flex-col sm:flex-row items-center justify-between gap-4">
       <div className="flex items-center gap-2">
-        <span className="font-semibold text-foreground">Mohd Afsar</span>
+        <span className="font-semibold text-foreground">{ownerName}</span>
         <span>·</span>
         <span>AI-Native Agentic Portfolio</span>
       </div>
@@ -16,7 +20,7 @@ export function Footer() {
       </div>
 
       <div className="text-[11px]">
-        <span>© {new Date().getFullYear()} Mohd Afsar. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} {ownerName}. All rights reserved.</span>
       </div>
     </footer>
   );
