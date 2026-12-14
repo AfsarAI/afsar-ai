@@ -20,82 +20,90 @@ export function ProjectModal({ project, open, onOpenChange }: ProjectModalProps)
   const { metadata, content } = project;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-3xl max-h-[85vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-3xl max-h-[88vh] overflow-y-auto">
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <Badge variant="accent">{metadata.category.toUpperCase()}</Badge>
-            {metadata.featured && <Badge variant="secondary">Featured Project</Badge>}
+        <div className="pr-8">
+          <div className="flex flex-wrap items-center gap-2.5 mb-3">
+            <Badge variant="accent" className="text-xs px-3 py-1">
+              {metadata.category.toUpperCase()}
+            </Badge>
+            {metadata.featured && (
+              <Badge variant="secondary" className="text-xs px-3 py-1">
+                Featured Project
+              </Badge>
+            )}
             {metadata.startDate && (
-              <span className="text-xs text-muted font-mono flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
+              <span className="text-xs sm:text-[13px] text-muted font-mono flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" />
                 {metadata.startDate} {metadata.endDate ? `– ${metadata.endDate}` : ''}
               </span>
             )}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight leading-snug">
             {metadata.title}
           </h2>
           {metadata.subtitle && (
-            <p className="text-sm sm:text-base text-muted mt-1 leading-relaxed">
+            <p className="text-base sm:text-[17px] text-foreground/80 mt-2 leading-relaxed">
               {metadata.subtitle}
             </p>
           )}
           {metadata.role && (
-            <div className="flex items-center gap-1.5 text-xs text-accent-light font-medium mt-2">
-              <UserCheck className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-2 text-sm text-accent-light font-medium mt-3">
+              <UserCheck className="h-4 w-4" />
               <span>{metadata.role}</span>
             </div>
           )}
         </div>
 
         {/* Tags */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {metadata.tags?.map((tag) => (
-            <Badge key={tag} variant="secondary">
+            <Badge key={tag} variant="secondary" className="text-xs sm:text-[13px] px-3 py-1 font-mono">
               {tag}
             </Badge>
           ))}
         </div>
 
         {/* Quick Links */}
-        <div className="flex flex-wrap gap-3 pt-2 pb-1 border-b border-border/60">
-          {metadata.github && (
-            <a href={metadata.github} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm" className="gap-2">
-                <Github className="h-4 w-4" />
-                <span>GitHub Repository</span>
-              </Button>
-            </a>
-          )}
-          {metadata.demo && (
-            <a href={metadata.demo} target="_blank" rel="noopener noreferrer">
-              <Button variant="accent" size="sm" className="gap-2">
-                <ExternalLink className="h-4 w-4" />
-                <span>Live Demo</span>
-              </Button>
-            </a>
-          )}
-          {metadata.video && (
-            <a href={metadata.video} target="_blank" rel="noopener noreferrer">
-              <Button variant="secondary" size="sm" className="gap-2">
-                <ExternalLink className="h-4 w-4" />
-                <span>Demo Video</span>
-              </Button>
-            </a>
-          )}
-        </div>
+        {(metadata.github || metadata.demo || metadata.video) && (
+          <div className="flex flex-wrap gap-3 pt-2 pb-4 border-b border-border/60">
+            {metadata.github && (
+              <a href={metadata.github} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="md" className="gap-2 text-sm">
+                  <Github className="h-4 w-4" />
+                  <span>GitHub Repository</span>
+                </Button>
+              </a>
+            )}
+            {metadata.demo && (
+              <a href={metadata.demo} target="_blank" rel="noopener noreferrer">
+                <Button variant="accent" size="md" className="gap-2 text-sm">
+                  <ExternalLink className="h-4 w-4" />
+                  <span>Live Demo</span>
+                </Button>
+              </a>
+            )}
+            {metadata.video && (
+              <a href={metadata.video} target="_blank" rel="noopener noreferrer">
+                <Button variant="secondary" size="md" className="gap-2 text-sm">
+                  <ExternalLink className="h-4 w-4" />
+                  <span>Demo Video</span>
+                </Button>
+              </a>
+            )}
+          </div>
+        )}
 
         {/* Rendered Markdown Content — full fidelity */}
-        <div className="text-sm text-foreground/90 leading-relaxed">
+        <div className="text-base text-foreground/90 leading-relaxed">
           <MarkdownRenderer content={content} size="base" />
         </div>
 
         {/* Footer */}
-        <div className="pt-4 border-t border-border/60 flex items-center justify-between text-xs text-muted">
+        <div className="pt-4 border-t border-border/60 flex items-center justify-between text-xs sm:text-sm text-muted">
           <span>Source: Canonical Portfolio Knowledge Base</span>
-          <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" size="md" onClick={() => onOpenChange(false)}>
             Close
           </Button>
         </div>

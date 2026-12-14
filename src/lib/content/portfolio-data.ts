@@ -112,8 +112,8 @@ export function loadPortfolioData(contentRoot: string = getDefaultContentDir()):
   }));
 
   const orderedSectionIds = [
-    'projects',
     'about',
+    'projects',
     'experience',
     'education',
     'skills',
@@ -123,8 +123,8 @@ export function loadPortfolioData(contentRoot: string = getDefaultContentDir()):
   ];
 
   const sectionTitleMap: Record<string, string> = {
-    projects: 'Featured Projects',
     about: about.rawItem?.metadata.title || 'About',
+    projects: 'Featured Projects',
     experience: experience.title,
     education: education.title,
     skills: skills.title,

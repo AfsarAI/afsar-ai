@@ -127,6 +127,49 @@ export function validateAndSerializeDocument(
   };
 }
 
+/**
+ * Browser-safe validation for full raw Markdown (YAML frontmatter + body).
+ * Mirrors server-side `validateMarkdownDocumentContent` without Node `fs`/`path`.
+ */
+export function validateRawMarkdownForPreview(
+  filePath: string,
+  rawMarkdown: string
+):
+  | { valid: true; frontmatter: Record<string, unknown>; body: string; markdown: string }
+  | { valid: false; errors: string[] } {
+  const split = splitFrontmatterForPreview(rawMarkdown);
+  if (!split.frontmatter) {
+    return {
+      valid: false,
+      errors: ['Missing valid YAML frontmatter block (--- ... ---)'],
+    };
+  }
+
+  const isProject = filePath.startsWith('content/projects/') || filePath.startsWith('projects/');
+  const check = validateAndSerializeDocument(filePath, split.frontmatter, split.body);
+  if (!check.valid) {
+    return check;
+  }
+
+  const filename = filePath.split('/').pop() || '';
+  const expectedSlug = filename.replace(/\.md$/i, '');
+  if (isProject && expectedSlug && check.frontmatter.id !== expectedSlug) {
+    return {
+      valid: false,
+      errors: [
+        `Project frontmatter id "${check.frontmatter.id}" must match filename "${expectedSlug}.md"`,
+      ],
+    };
+  }
+
+  return {
+    valid: true,
+    frontmatter: check.frontmatter as unknown as Record<string, unknown>,
+    body: split.body,
+    markdown: check.markdown,
+  };
+}
+
 export function serializeAboutBody(input: {
   ownerName: string;
   bioParagraphs: string[];

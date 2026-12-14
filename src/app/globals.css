@@ -7,13 +7,21 @@
   --font-mono: 'JetBrains Mono', monospace;
 }
 
+html {
+  scroll-padding-top: 7rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   background-color: #090a0f;
   color: #f3f4f6;
   font-family: var(--font-sans);
   overflow-x: hidden;
-  selection-background-color: rgba(99, 102, 241, 0.25);
-  selection-color: #818cf8;
 }
 
 /* Custom subtle scrollbar */

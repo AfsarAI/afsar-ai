@@ -33,6 +33,8 @@ interface ContactSectionProps {
   contact: ParsedContact;
   links: ParsedLinks;
   ownerName: string;
+  highlighted?: boolean;
+  previewMode?: boolean;
 }
 
 function getPlatformIcon(platform: string) {
@@ -42,7 +44,13 @@ function getPlatformIcon(platform: string) {
   return Globe;
 }
 
-export function ContactSection({ contact, links, ownerName }: ContactSectionProps) {
+export function ContactSection({
+  contact,
+  links,
+  ownerName,
+  highlighted = false,
+  previewMode = false,
+}: ContactSectionProps) {
   const [copiedEmail, setCopiedEmail] = React.useState<string | null>(null);
 
   const [name, setName] = React.useState('');
@@ -132,37 +140,44 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
   };
 
   return (
-    <section id="contact" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto border-t border-border/40">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <section
+      id={previewMode ? undefined : 'contact'}
+      className={`scroll-mt-28 py-12 sm:py-16 border-t border-white/[0.06] transition-all duration-300 ${
+        highlighted ? 'ring-2 ring-accent/60 rounded-3xl p-4 sm:p-6 bg-accent/[0.03]' : ''
+      }`}
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
         {/* Left Info & Profiles */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-accent-light uppercase tracking-wider">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Connect & Feedback</span>
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono text-accent-light uppercase tracking-[0.14em]">
+              <Sparkles className="h-4 w-4" />
+              <span>Connect &amp; Feedback</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Let&apos;s Discuss Engineering & Share Feedback
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-foreground leading-[1.15]">
+              Let&apos;s Discuss Engineering &amp; Opportunities
             </h2>
-            <p className="text-sm text-muted leading-relaxed max-w-lg">
+            <p className="text-base sm:text-[17px] text-muted leading-relaxed max-w-xl">
               {contact.intro ||
                 'Have feedback on this portfolio, noticed a broken link, or want to discuss engineering roles or research collaboration? Reach out directly.'}
             </p>
             {contact.availability && (
-              <p className="text-xs text-emerald-light font-medium">{contact.availability}</p>
+              <p className="text-sm text-emerald-light font-medium leading-relaxed">
+                {contact.availability}
+              </p>
             )}
           </div>
 
           <div className="space-y-3 pt-1">
             {contact.location && (
-              <div className="flex items-center gap-3 text-xs text-muted">
-                <MapPin className="h-4 w-4 text-accent flex-shrink-0" />
+              <div className="flex items-center gap-3 text-sm text-foreground/85">
+                <MapPin className="h-4.5 w-4.5 text-accent-light flex-shrink-0" />
                 <span>{contact.location}</span>
               </div>
             )}
             {contact.phone && (
-              <div className="flex items-center gap-3 text-xs text-muted">
-                <Phone className="h-4 w-4 text-emerald flex-shrink-0" />
+              <div className="flex items-center gap-3 text-sm text-foreground/85">
+                <Phone className="h-4.5 w-4.5 text-emerald-light flex-shrink-0" />
                 <span>{contact.phone} (Call &amp; WhatsApp Available)</span>
               </div>
             )}
@@ -170,48 +185,52 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
 
           {/* Contact Direct Email Cards */}
           {contact.emails.length > 0 && (
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-1">
               {contact.emails.map((email, idx) => (
-                <Card key={email.address} className="p-4 border-border hover:border-accent/40 transition-colors">
+                <Card
+                  key={email.address}
+                  className="p-4 sm:p-5 border-white/[0.08] bg-surface-1/90 hover:border-accent/40 transition-colors"
+                >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2 rounded-xl bg-accent/10 text-accent flex-shrink-0">
-                        <Mail className="h-4 w-4" />
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="p-2.5 rounded-xl bg-accent/12 text-accent-light flex-shrink-0 border border-accent/25">
+                        <Mail className="h-4.5 w-4.5" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] text-muted font-mono uppercase block">
+                        <span className="text-xs text-muted font-mono uppercase tracking-wider block">
                           {email.label}
                         </span>
                         <a
                           href={`mailto:${email.address}`}
-                          className="text-xs font-semibold text-foreground hover:text-accent-light transition-colors truncate block"
+                          className="text-sm sm:text-[15px] font-semibold text-foreground hover:text-accent-light transition-colors truncate block mt-0.5"
                         >
                           {email.address}
                         </a>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <div className="flex items-center gap-2 flex-shrink-0">
                       <button
                         type="button"
                         onClick={() => handleCopy(email.address)}
-                        className="p-1.5 rounded-lg bg-surface-2 hover:bg-surface-3 text-muted hover:text-foreground transition-colors"
+                        className="p-2 rounded-xl bg-surface-2 hover:bg-surface-3 text-muted hover:text-foreground transition-colors border border-white/[0.06]"
                         title="Copy email"
+                        aria-label={`Copy ${email.address}`}
                       >
                         {copiedEmail === email.address ? (
-                          <Check className="h-3.5 w-3.5 text-accent" />
+                          <Check className="h-4 w-4 text-emerald-light" />
                         ) : (
-                          <Copy className="h-3.5 w-3.5" />
+                          <Copy className="h-4 w-4" />
                         )}
                       </button>
                       <a href={`mailto:${email.address}`}>
                         <Button
                           variant={idx === 0 ? 'accent' : 'outline'}
                           size="sm"
-                          className="h-7 px-2.5 text-[11px] gap-1"
+                          className="h-9 px-3.5 text-xs sm:text-[13px] gap-1"
                         >
                           <span>Email</span>
-                          <ArrowUpRight className="h-3 w-3" />
+                          <ArrowUpRight className="h-3.5 w-3.5" />
                         </Button>
                       </a>
                     </div>
@@ -223,7 +242,7 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
 
           {/* Verified Social Profiles Grid */}
           {socialLinks.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               {socialLinks.map((link) => {
                 const Icon = getPlatformIcon(link.platform);
                 return (
@@ -232,22 +251,22 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 rounded-xl bg-surface-1 border border-border hover:border-accent/40 hover:bg-surface-2/60 transition-all flex items-center justify-between group"
+                    className="p-3.5 rounded-xl bg-surface-1/90 border border-white/[0.08] hover:border-accent/40 hover:bg-surface-2/70 transition-all flex items-center justify-between group"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Icon className="h-4 w-4 text-muted group-hover:text-foreground transition-colors flex-shrink-0" />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="h-4.5 w-4.5 text-muted group-hover:text-foreground transition-colors flex-shrink-0" />
                       <div className="min-w-0">
-                        <span className="text-xs font-semibold text-foreground block truncate">
+                        <span className="text-sm font-semibold text-foreground block truncate">
                           {link.label}
                         </span>
                         {link.handle && (
-                          <span className="text-[10px] text-muted font-mono truncate block">
+                          <span className="text-xs text-muted font-mono truncate block">
                             {link.handle}
                           </span>
                         )}
                       </div>
                     </div>
-                    <ArrowUpRight className="h-3 w-3 text-muted group-hover:text-accent-light transition-colors flex-shrink-0" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-muted group-hover:text-accent-light transition-colors flex-shrink-0" />
                   </a>
                 );
               })}
@@ -257,28 +276,28 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
 
         {/* Right Form: Interactive Feedback & Direct Message */}
         <div className="lg:col-span-6">
-          <Card className="p-6 border-border shadow-xl relative overflow-hidden bg-surface-1/95">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+          <Card className="p-6 sm:p-8 border-white/[0.08] shadow-xl relative overflow-hidden bg-surface-1/95">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <span>Send Message or Feedback</span>
+                  <h3 className="text-xl font-bold text-foreground">
+                    Send Message or Feedback
                   </h3>
-                  <p className="text-xs text-muted mt-0.5">
-                    Choose category and send directly via WhatsApp or Email.
+                  <p className="text-sm text-muted mt-1">
+                    Choose a topic and send directly via WhatsApp or Email.
                   </p>
                 </div>
-                <div className="h-7 w-7 rounded-full bg-emerald/10 text-emerald flex items-center justify-center">
-                  <MessageCircle className="h-4 w-4" />
+                <div className="h-9 w-9 rounded-full bg-emerald/15 text-emerald-light flex items-center justify-center flex-shrink-0 border border-emerald/25">
+                  <MessageCircle className="h-4.5 w-4.5" />
                 </div>
               </div>
 
               {/* Category Pills */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+              <div className="space-y-2">
+                <label className="text-xs font-mono uppercase tracking-wider text-muted block">
                   Select Topic
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {CATEGORIES.map((c) => {
                     const active = category === c.id;
                     return (
@@ -286,10 +305,10 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                         key={c.id}
                         type="button"
                         onClick={() => setCategory(c.id)}
-                        className={`px-3 py-2 rounded-xl text-xs font-medium text-left border transition-all flex items-center gap-2 ${
+                        className={`px-3.5 py-2.5 rounded-xl text-sm font-medium text-left border transition-all flex items-center gap-2.5 ${
                           active
                             ? 'border-accent bg-accent/15 text-accent-light shadow-sm shadow-accent/10 font-semibold'
-                            : 'border-border bg-surface-2/60 text-muted hover:text-foreground hover:border-border-hover'
+                            : 'border-white/[0.08] bg-surface-2/60 text-muted hover:text-foreground hover:border-border-hover'
                         }`}
                       >
                         <span>{c.icon}</span>
@@ -301,9 +320,9 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
               </div>
 
               {/* Name & Contact Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="feedback-name" className="text-[11px] font-mono uppercase text-muted block">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="feedback-name" className="text-xs font-mono uppercase tracking-wider text-muted block">
                     Your Name <span className="text-muted/60">(Optional)</span>
                   </label>
                   <input
@@ -311,13 +330,13 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. John Doe"
-                    className="w-full h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                    placeholder="e.g. Recruiter / Engineer"
+                    className="w-full h-11 px-3.5 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                   />
                 </div>
 
-                <div className="space-y-1">
-                  <label htmlFor="feedback-contact" className="text-[11px] font-mono uppercase text-muted block">
+                <div className="space-y-1.5">
+                  <label htmlFor="feedback-contact" className="text-xs font-mono uppercase tracking-wider text-muted block">
                     Email or Phone <span className="text-muted/60">(Optional)</span>
                   </label>
                   <input
@@ -326,14 +345,14 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                     value={contactInfo}
                     onChange={(e) => setContactInfo(e.target.value)}
                     placeholder="e.g. your@email.com"
-                    className="w-full h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
+                    className="w-full h-11 px-3.5 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                   />
                 </div>
               </div>
 
               {/* Message Textarea */}
-              <div className="space-y-1">
-                <label htmlFor="feedback-message" className="text-[11px] font-mono uppercase text-muted block">
+              <div className="space-y-1.5">
+                <label htmlFor="feedback-message" className="text-xs font-mono uppercase tracking-wider text-muted block">
                   Your Message / Feedback <span className="text-rose-400">*</span>
                 </label>
                 <textarea
@@ -348,15 +367,15 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                       ? 'Tell me about the project, research, or role you want to discuss...'
                       : 'Share your thoughts, suggestions, or greetings...'
                   }
-                  className="w-full p-3 rounded-xl bg-surface-2 border border-border text-xs text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
+                  className="w-full p-3.5 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
                   required
                 />
               </div>
 
               {/* Status Banner */}
               {statusMessage && (
-                <div className="p-2.5 rounded-xl bg-surface-2 border border-border text-xs text-foreground flex items-center gap-2 animate-in fade-in duration-200">
-                  <CheckCircle2 className="h-4 w-4 text-emerald flex-shrink-0" />
+                <div className="p-3 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground flex items-center gap-2.5 animate-in fade-in duration-200">
+                  <CheckCircle2 className="h-4.5 w-4.5 text-emerald-light flex-shrink-0" />
                   <span>{statusMessage}</span>
                 </div>
               )}
@@ -367,9 +386,9 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                   <Button
                     type="button"
                     variant="emerald"
-                    size="md"
+                    size="lg"
                     onClick={handleSendWhatsApp}
-                    className="w-full gap-2 text-xs"
+                    className="w-full h-11 gap-2 text-sm"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Send via WhatsApp</span>
@@ -379,9 +398,9 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                 <Button
                   type="button"
                   variant="secondary"
-                  size="md"
+                  size="lg"
                   onClick={handleSendEmail}
-                  className={`w-full gap-2 text-xs hover:border-accent/40 ${
+                  className={`w-full h-11 gap-2 text-sm hover:border-accent/40 ${
                     contact.whatsappUrl ? '' : 'sm:col-span-2'
                   }`}
                 >
@@ -390,7 +409,7 @@ export function ContactSection({ contact, links, ownerName }: ContactSectionProp
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-muted/70 pt-1">
+              <div className="flex items-center justify-between text-xs text-muted/80 pt-1">
                 <span>Direct delivery to {ownerName}</span>
                 <span className="font-mono">Instant &amp; Secure</span>
               </div>

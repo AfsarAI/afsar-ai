@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DestructiveConfirmModal } from './admin-modals';
 import {
   ContentItem,
   ParsedAchievementGroup,
@@ -37,13 +38,22 @@ interface StructuredProfileEditorProps {
   body: string;
   onChangeBody: (nextBody: string) => void;
   onChangeFrontmatter: (nextFm: Record<string, unknown>) => void;
+  onChangeDocument?: (nextFm: Record<string, unknown>, nextBody: string) => void;
 }
 
 const inputCls =
-  'w-full h-9 px-3 rounded-xl bg-surface-2 border border-border text-xs text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent';
+  'w-full h-11 px-3.5 rounded-xl bg-surface-2 border border-white/[0.1] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors';
 const textareaCls =
-  'w-full p-3 rounded-xl bg-surface-2 border border-border text-xs text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-y';
-const labelCls = 'text-[11px] font-mono uppercase tracking-wider text-muted block mb-1';
+  'w-full p-3.5 rounded-xl bg-surface-2 border border-white/[0.1] text-sm text-foreground leading-relaxed placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-y transition-colors';
+const labelCls =
+  'text-xs font-mono uppercase tracking-wider text-foreground/75 block mb-1.5';
+
+interface PendingRemoval {
+  title: string;
+  targetName: string;
+  description: string;
+  onConfirm: () => void;
+}
 
 export function StructuredProfileEditor({
   filePath,
@@ -51,7 +61,10 @@ export function StructuredProfileEditor({
   body,
   onChangeBody,
   onChangeFrontmatter,
+  onChangeDocument,
 }: StructuredProfileEditorProps) {
+  const [pendingRemoval, setPendingRemoval] = React.useState<PendingRemoval | null>(null);
+
   const mockItem: ContentItem = React.useMemo(
     () => ({
       metadata: {
@@ -73,7 +86,24 @@ export function StructuredProfileEditor({
     [filePath, frontmatter, body]
   );
 
-  // 1. EDUCATION EDITOR (with instant CGPA field!)
+  const modalNode = (
+    <DestructiveConfirmModal
+      open={Boolean(pendingRemoval)}
+      onOpenChange={(open) => {
+        if (!open) setPendingRemoval(null);
+      }}
+      title={pendingRemoval?.title || 'Remove Entry'}
+      targetName={pendingRemoval?.targetName || ''}
+      description={pendingRemoval?.description || ''}
+      confirmLabel="Confirm Remove"
+      onConfirm={() => {
+        pendingRemoval?.onConfirm();
+        setPendingRemoval(null);
+      }}
+    />
+  );
+
+  // 1. EDUCATION EDITOR
   if (filePath === 'content/profile/education.md') {
     const parsed = parseEducationContent(mockItem);
     const updateEntries = (next: ParsedEducationEntry[]) => {
@@ -81,15 +111,16 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted">
+      <div className="space-y-5">
+        {modalNode}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
             Edit institutions, degrees, coursework, or update your CGPA below.
           </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() =>
               updateEntries([
                 ...parsed.entries,
@@ -105,32 +136,45 @@ export function StructuredProfileEditor({
                 },
               ])
             }
-            className="text-xs gap-1"
+            className="text-sm gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add Education</span>
           </Button>
         </div>
 
         {parsed.entries.map((entry, idx) => (
-          <div key={idx} className="p-4 rounded-2xl bg-surface-1 border border-border space-y-3">
+          <div
+            key={idx}
+            className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-4"
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-accent-light">
+              <span className="text-sm font-semibold text-accent-light">
                 Education Entry #{idx + 1}
+                {entry.institution ? ` — ${entry.institution}` : ''}
               </span>
               {parsed.entries.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => updateEntries(parsed.entries.filter((_, i) => i !== idx))}
-                  className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+                  onClick={() =>
+                    setPendingRemoval({
+                      title: 'Remove Education Entry?',
+                      targetName: entry.institution || `Education Entry #${idx + 1}`,
+                      description:
+                        'This will remove this education block from your draft. You can discard or review the diff before publishing.',
+                      onConfirm: () =>
+                        updateEntries(parsed.entries.filter((_, i) => i !== idx)),
+                    })
+                  }
+                  className="text-sm text-red-400 hover:text-red-300 flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-red-500/10 transition-colors"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                   <span>Remove</span>
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelCls}>Institution</label>
                 <input
@@ -253,15 +297,16 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted">
-            Add new internships, full-time roles, or leadership positions.
+      <div className="space-y-5">
+        {modalNode}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            Add internships, full-time engineering roles, or leadership positions.
           </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() =>
               updateEntries([
                 {
@@ -276,32 +321,47 @@ export function StructuredProfileEditor({
                 ...parsed.entries,
               ])
             }
-            className="text-xs gap-1"
+            className="text-sm gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add Experience</span>
           </Button>
         </div>
 
         {parsed.entries.map((entry, idx) => (
-          <div key={idx} className="p-4 rounded-2xl bg-surface-1 border border-border space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-accent-light">
+          <div
+            key={idx}
+            className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-accent-light">
                 Role #{idx + 1}
+                {entry.title ? ` — ${entry.title}` : ''}
               </span>
               {parsed.entries.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => updateEntries(parsed.entries.filter((_, i) => i !== idx))}
-                  className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+                  onClick={() =>
+                    setPendingRemoval({
+                      title: 'Remove Experience Entry?',
+                      targetName: entry.title
+                        ? `${entry.title}${entry.organization ? ` (${entry.organization})` : ''}`
+                        : `Role #${idx + 1}`,
+                      description:
+                        'This will remove this experience entry from your draft. Review the diff modal before publishing.',
+                      onConfirm: () =>
+                        updateEntries(parsed.entries.filter((_, i) => i !== idx)),
+                    })
+                  }
+                  className="text-sm text-red-400 hover:text-red-300 flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-red-500/10 transition-colors"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                   <span>Remove</span>
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className={labelCls}>Role Title</label>
                 <input
@@ -404,30 +464,35 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted">
-            Manage skill categories. Use <code className="font-mono">Name: detail</code> or plain skill names per line.
+      <div className="space-y-5">
+        {modalNode}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
+            Manage skill categories. Use <code className="font-mono">Name: detail</code> or plain
+            skill names per line.
           </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() =>
               updateCats([
                 ...parsed.categories,
                 { title: 'New Category', items: [{ name: 'New Skill', detail: '' }] },
               ])
             }
-            className="text-xs gap-1"
+            className="text-sm gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add Category</span>
           </Button>
         </div>
 
         {parsed.categories.map((cat, idx) => (
-          <div key={idx} className="p-4 rounded-2xl bg-surface-1 border border-border space-y-3">
+          <div
+            key={idx}
+            className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-4"
+          >
             <div className="flex items-center justify-between gap-3">
               <input
                 className={inputCls}
@@ -441,16 +506,28 @@ export function StructuredProfileEditor({
               {parsed.categories.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => updateCats(parsed.categories.filter((_, i) => i !== idx))}
-                  className="text-xs text-red-400 hover:text-red-300 flex-shrink-0"
+                  onClick={() =>
+                    setPendingRemoval({
+                      title: 'Remove Skill Category?',
+                      targetName: cat.title || `Category #${idx + 1}`,
+                      description:
+                        'This will remove this entire skill category and its items from your draft.',
+                      onConfirm: () =>
+                        updateCats(parsed.categories.filter((_, i) => i !== idx)),
+                    })
+                  }
+                  className="text-red-400 hover:text-red-300 flex-shrink-0 p-2 rounded-xl hover:bg-red-500/10 transition-colors"
+                  aria-label={`Remove ${cat.title}`}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4.5 w-4.5" />
                 </button>
               )}
             </div>
 
             <div>
-              <label className={labelCls}>Skills (one per line, optional &quot;Skill: detail&quot;)</label>
+              <label className={labelCls}>
+                Skills (one per line, optional &quot;Skill: detail&quot;)
+              </label>
               <textarea
                 rows={4}
                 className={textareaCls}
@@ -489,27 +566,33 @@ export function StructuredProfileEditor({
     const parsed = parseAboutContent(mockItem);
     const updateAbout = (patch: Partial<typeof parsed>) => {
       const next = { ...parsed, ...patch };
-      onChangeFrontmatter({
+      const nextFm = {
         ...frontmatter,
         ownerName: next.ownerName,
         shortName: next.shortName,
         headline: next.headline,
         tagline: next.tagline,
+      };
+      const nextBody = serializeAboutBody({
+        ownerName: next.ownerName,
+        bioParagraphs: next.bioParagraphs,
+        pillars: next.pillars,
+        philosophy: next.philosophy,
+        extraSections: next.extraSections,
       });
-      onChangeBody(
-        serializeAboutBody({
-          ownerName: next.ownerName,
-          bioParagraphs: next.bioParagraphs,
-          pillars: next.pillars,
-          philosophy: next.philosophy,
-          extraSections: next.extraSections,
-        })
-      );
+
+      if (onChangeDocument) {
+        onChangeDocument(nextFm, nextBody);
+      } else {
+        onChangeFrontmatter(nextFm);
+        onChangeBody(nextBody);
+      }
     };
 
     return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-surface-1 border border-border">
+      <div className="space-y-5">
+        {modalNode}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08]">
           <div>
             <label className={labelCls}>Full Owner Name</label>
             <input
@@ -527,7 +610,7 @@ export function StructuredProfileEditor({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Portfolio Headline</label>
+            <label className={labelCls}>Role / Portfolio Headline</label>
             <input
               className={inputCls}
               value={parsed.headline}
@@ -535,7 +618,7 @@ export function StructuredProfileEditor({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>Landing Subtitle / Tagline</label>
+            <label className={labelCls}>Ask AI Landing Subtitle / Tagline</label>
             <input
               className={inputCls}
               value={parsed.tagline}
@@ -544,7 +627,7 @@ export function StructuredProfileEditor({
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-surface-1 border border-border space-y-2">
+        <div className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-2">
           <label className={labelCls}>Bio Paragraphs (separate paragraphs with blank line)</label>
           <textarea
             rows={6}
@@ -561,9 +644,9 @@ export function StructuredProfileEditor({
           />
         </div>
 
-        <div className="p-4 rounded-2xl bg-surface-1 border border-border space-y-3">
-          <div className="flex items-center justify-between">
-            <label className={labelCls}>Core Technical Focus Pillars</label>
+        <div className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className={`${labelCls} mb-0`}>Core Technical Focus Pillars</label>
             <Button
               type="button"
               variant="outline"
@@ -573,14 +656,14 @@ export function StructuredProfileEditor({
                   pillars: [...parsed.pillars, { title: 'New Focus Area', description: '' }],
                 })
               }
-              className="text-xs gap-1"
+              className="text-xs sm:text-sm gap-1.5 h-9"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Pillar</span>
             </Button>
           </div>
           {parsed.pillars.map((pillar: ParsedPillar, idx: number) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
               <input
                 className={`${inputCls} sm:col-span-4`}
                 placeholder="Pillar Title"
@@ -604,9 +687,16 @@ export function StructuredProfileEditor({
               <button
                 type="button"
                 onClick={() =>
-                  updateAbout({ pillars: parsed.pillars.filter((_, i) => i !== idx) })
+                  setPendingRemoval({
+                    title: 'Remove Focus Pillar?',
+                    targetName: pillar.title || `Pillar #${idx + 1}`,
+                    description: 'This will remove this technical focus pillar from your About section draft.',
+                    onConfirm: () =>
+                      updateAbout({ pillars: parsed.pillars.filter((_, i) => i !== idx) }),
+                  })
                 }
-                className="sm:col-span-1 h-9 flex items-center justify-center text-red-400 hover:text-red-300"
+                className="sm:col-span-1 h-11 flex items-center justify-center text-red-400 hover:text-red-300 rounded-xl hover:bg-red-500/10 transition-colors"
+                aria-label={`Remove ${pillar.title}`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -614,10 +704,10 @@ export function StructuredProfileEditor({
           ))}
         </div>
 
-        <div className="p-4 rounded-2xl bg-surface-1 border border-border space-y-2">
+        <div className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-2">
           <label className={labelCls}>Engineering Philosophy</label>
           <textarea
-            rows={3}
+            rows={4}
             className={textareaCls}
             value={parsed.philosophy || ''}
             onChange={(e) => updateAbout({ philosophy: e.target.value })}
@@ -635,31 +725,38 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted">
+      <div className="space-y-5">
+        {modalNode}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
             Organize hackathons, competitive programming milestones, and honors.
           </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() =>
               updateGroups([
                 ...parsed.groups,
-                { title: 'New Achievement Group', items: [{ title: 'Milestone', detail: '', subItems: [] }] },
+                {
+                  title: 'New Achievement Group',
+                  items: [{ title: 'Milestone', detail: '', subItems: [] }],
+                },
               ])
             }
-            className="text-xs gap-1"
+            className="text-sm gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add Group</span>
           </Button>
         </div>
 
         {parsed.groups.map((grp, idx) => (
-          <div key={idx} className="p-4 rounded-2xl bg-surface-1 border border-border space-y-3">
-            <div className="flex items-center justify-between gap-2">
+          <div
+            key={idx}
+            className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-4"
+          >
+            <div className="flex items-center justify-between gap-3">
               <input
                 className={inputCls}
                 value={grp.title}
@@ -672,17 +769,57 @@ export function StructuredProfileEditor({
               {parsed.groups.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => updateGroups(parsed.groups.filter((_, i) => i !== idx))}
-                  className="text-red-400 hover:text-red-300"
+                  onClick={() =>
+                    setPendingRemoval({
+                      title: 'Remove Achievement Group?',
+                      targetName: grp.title || `Group #${idx + 1}`,
+                      description:
+                        'This will remove this entire achievement group and its milestones from your draft.',
+                      onConfirm: () =>
+                        updateGroups(parsed.groups.filter((_, i) => i !== idx)),
+                    })
+                  }
+                  className="text-red-400 hover:text-red-300 p-2 rounded-xl hover:bg-red-500/10 transition-colors"
+                  aria-label={`Remove ${grp.title}`}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4.5 w-4.5" />
                 </button>
               )}
             </div>
 
             {grp.items.map((item, iIdx) => (
-              <div key={iIdx} className="p-3 rounded-xl bg-surface-2/60 border border-border/60 space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div
+                key={iIdx}
+                className="p-4 rounded-xl bg-surface-2/60 border border-white/[0.07] space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono text-muted">Milestone #{iIdx + 1}</span>
+                  {grp.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingRemoval({
+                          title: 'Remove Milestone?',
+                          targetName: item.title || `Milestone #${iIdx + 1}`,
+                          description: `Remove this milestone from "${grp.title}".`,
+                          onConfirm: () => {
+                            const copy = [...parsed.groups];
+                            copy[idx] = {
+                              ...grp,
+                              items: grp.items.filter((_, k) => k !== iIdx),
+                            };
+                            updateGroups(copy);
+                          },
+                        })
+                      }
+                      className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     className={inputCls}
                     placeholder="Achievement Title"
@@ -718,7 +855,10 @@ export function StructuredProfileEditor({
                     const items = [...grp.items];
                     items[iIdx] = {
                       ...item,
-                      subItems: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                      subItems: e.target.value
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
                     };
                     copy[idx] = { ...grp, items };
                     updateGroups(copy);
@@ -730,7 +870,7 @@ export function StructuredProfileEditor({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="md"
               onClick={() => {
                 const copy = [...parsed.groups];
                 copy[idx] = {
@@ -739,9 +879,9 @@ export function StructuredProfileEditor({
                 };
                 updateGroups(copy);
               }}
-              className="text-xs gap-1"
+              className="text-sm gap-1.5"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4" />
               <span>Add Milestone</span>
             </Button>
           </div>
@@ -768,7 +908,8 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4 p-4 rounded-2xl bg-surface-1 border border-border">
+      <div className="space-y-5 p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08]">
+        {modalNode}
         <div>
           <label className={labelCls}>Contact Intro</label>
           <textarea
@@ -779,7 +920,7 @@ export function StructuredProfileEditor({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={labelCls}>Phone (with country code)</label>
             <input
@@ -814,9 +955,9 @@ export function StructuredProfileEditor({
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className={labelCls}>Email Addresses</label>
+            <label className={`${labelCls} mb-0`}>Email Addresses</label>
             <Button
               type="button"
               variant="outline"
@@ -826,14 +967,14 @@ export function StructuredProfileEditor({
                   emails: [...parsed.emails, { label: 'Secondary Email', address: '' }],
                 })
               }
-              className="text-xs gap-1"
+              className="text-xs sm:text-sm gap-1.5 h-9"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Email</span>
             </Button>
           </div>
           {parsed.emails.map((email, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <input
                 className={`${inputCls} sm:col-span-4`}
                 value={email.label}
@@ -855,9 +996,16 @@ export function StructuredProfileEditor({
               <button
                 type="button"
                 onClick={() =>
-                  updateContact({ emails: parsed.emails.filter((_, i) => i !== idx) })
+                  setPendingRemoval({
+                    title: 'Remove Email Address?',
+                    targetName: email.address || email.label || `Email #${idx + 1}`,
+                    description: 'This email contact card will be removed from your draft.',
+                    onConfirm: () =>
+                      updateContact({ emails: parsed.emails.filter((_, i) => i !== idx) }),
+                  })
                 }
-                className="sm:col-span-1 h-9 flex items-center justify-center text-red-400 hover:text-red-300"
+                className="sm:col-span-1 h-11 flex items-center justify-center text-red-400 hover:text-red-300 rounded-xl hover:bg-red-500/10 transition-colors"
+                aria-label={`Remove ${email.address || email.label}`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -881,31 +1029,32 @@ export function StructuredProfileEditor({
     };
 
     return (
-      <div className="space-y-4 p-4 rounded-2xl bg-surface-1 border border-border">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted">
+      <div className="space-y-5 p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08]">
+        {modalNode}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">
             Verified external links power Contact cards and the AI&apos;s allowlisted{' '}
-            <code className="font-mono">openExternalLink</code> tool.
+            <code className="font-mono text-foreground">openExternalLink</code> tool.
           </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="md"
             onClick={() =>
               updateLinks([
                 ...parsed.links,
                 { platform: 'website', label: 'Website', url: 'https://' },
               ])
             }
-            className="text-xs gap-1"
+            className="text-sm gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             <span>Add Link</span>
           </Button>
         </div>
 
         {parsed.links.map((link, idx) => (
-          <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
             <input
               className={`${inputCls} sm:col-span-3`}
               placeholder="Label (e.g. LinkedIn)"
@@ -938,8 +1087,18 @@ export function StructuredProfileEditor({
             />
             <button
               type="button"
-              onClick={() => updateLinks(parsed.links.filter((_, i) => i !== idx))}
-              className="sm:col-span-1 h-9 flex items-center justify-center text-red-400 hover:text-red-300"
+              onClick={() =>
+                setPendingRemoval({
+                  title: 'Remove Verified Link?',
+                  targetName: `${link.label} (${link.url})`,
+                  description:
+                    'Removing this link removes it from both Contact cards and the AI assistant external link allowlist.',
+                  onConfirm: () =>
+                    updateLinks(parsed.links.filter((_, i) => i !== idx)),
+                })
+              }
+              className="sm:col-span-1 h-11 flex items-center justify-center text-red-400 hover:text-red-300 rounded-xl hover:bg-red-500/10 transition-colors"
+              aria-label={`Remove ${link.label}`}
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -951,10 +1110,11 @@ export function StructuredProfileEditor({
 
   // Fallback for Resume or Custom Profile Markdown files
   return (
-    <div className="p-4 rounded-2xl bg-surface-1 border border-border space-y-2">
+    <div className="p-5 sm:p-6 rounded-2xl bg-surface-1/90 border border-white/[0.08] space-y-2">
+      {modalNode}
       <label className={labelCls}>Markdown Content</label>
       <textarea
-        rows={16}
+        rows={18}
         className={`${textareaCls} font-mono`}
         value={body}
         onChange={(e) => onChangeBody(e.target.value)}

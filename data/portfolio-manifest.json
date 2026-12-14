@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-13T18:20:27.747Z",
+  "generatedAt": "2026-12-14T06:10:50.727Z",
   "owner": {
     "name": "Mohd Afsar",
     "shortName": "Afsar",
-    "headline": "Building Systems at the Intersection of AI & Clean Software Design",
+    "headline": "AI Systems & Full-Stack Software Engineer",
     "tagline": "Ask anything about my projects, engineering background, skills, or portfolio.",
     "organization": "Sudha Gopalakrishnan Brain Centre (SGBC), IIT Madras",
     "university": "Indian Institute of Technology Madras (IIT Madras)",
     "degree": "Bachelor of Science (B.S.) in Data Science and Applications",
-    "cgpa": "8.05 / 10.0",
+    "cgpa": "8.11 / 10.0",
     "location": "Chennai, Tamil Nadu & Ambedkar Nagar, Uttar Pradesh, India",
     "emails": [
       {
@@ -120,15 +120,15 @@
   ],
   "sections": [
     {
-      "id": "projects",
-      "label": "Projects",
-      "title": "Featured Projects",
-      "available": true
-    },
-    {
       "id": "about",
       "label": "About",
       "title": "About Mohd Afsar",
+      "available": true
+    },
+    {
+      "id": "projects",
+      "label": "Projects",
+      "title": "Featured Projects",
       "available": true
     },
     {

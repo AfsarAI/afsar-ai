@@ -67,7 +67,7 @@ For additional details, see [SECURITY.md](docs/SECURITY.md).
 
 - **🔄 100% Dynamic Git-as-a-Database Sync:** `content/` (`profile/`, `projects/`, `links/`, `resume/`) is the single canonical source of truth. Portfolio UI sections, Next.js SEO metadata, agentic tool allowlists (`openProject`, `openExternalLink`, `openSection`), suggestion chips, and RAG chunks/embeddings all sync automatically via `npm run knowledge:sync` (`prebuild`).
 
-- **🛠️ Owner-Protected `/admin` Studio:** Zero-database, GitHub REST API-backed studio locked strictly to the portfolio owner (`AfsarAI`), featuring structured visual forms + raw Markdown + live preview, **Import from GitHub Repo** auto-drafting, `.md`/`.txt`/raw notes import, and `public/resume.pdf` uploads that commit straight to `main` and trigger automatic Vercel redeploys.
+- **🛠️ Owner-Protected `/admin` Studio:** Zero-database, GitHub REST API-backed Content Studio locked strictly to the portfolio owner (`AfsarAI`), featuring a default Read-Only Live Public Preview, explicit Edit unlock with dirty-state tracking, pre-publish visual diff & destructive confirmation modals, priority `.md`/`.txt` drag-and-drop & GitHub Repo auto-importers, and `public/resume.pdf` uploads that commit straight to `main` and trigger automatic Vercel redeploys.
 
 - **🛡️ Multi-Layer Guardrails:** Includes input validation, scope classification, grounded system instructions, dynamic tool-parameter allowlists, timing-safe admin auth with signed `HttpOnly` cookies, path-traversal guards, and IP-based sliding-window rate limiting.
 

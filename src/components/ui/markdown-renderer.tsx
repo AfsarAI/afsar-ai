@@ -236,15 +236,15 @@ function tokenizeBlocks(raw: string): BlockToken[] {
 
 function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React.ReactNode {
   const keyBase = `blk-${idx}`;
-  const textBase = size === 'sm' ? 'text-sm' : 'text-sm sm:text-base';
+  const textBase = size === 'sm' ? 'text-sm leading-relaxed' : 'text-[15px] sm:text-base leading-[1.72]';
 
   switch (token.type) {
     case 'heading': {
       const klass = {
-        1: `text-xl sm:text-2xl font-bold text-foreground tracking-tight mt-6 mb-2`,
-        2: `text-lg sm:text-xl font-semibold text-foreground mt-5 mb-1.5 pt-4 border-t border-border/40`,
-        3: `text-base sm:text-lg font-semibold text-foreground/90 mt-4 mb-1`,
-        4: `text-sm sm:text-base font-semibold text-muted mt-3 mb-0.5`,
+        1: `text-2xl sm:text-[1.75rem] font-bold text-foreground tracking-tight mt-6 mb-2.5`,
+        2: `text-lg sm:text-xl font-semibold text-foreground mt-6 mb-2 pt-4 border-t border-border/40`,
+        3: `text-base sm:text-lg font-semibold text-foreground/95 mt-4 mb-1.5`,
+        4: `text-sm sm:text-base font-semibold text-muted mt-3 mb-1`,
       }[token.level];
       const Tag = `h${token.level}` as keyof React.JSX.IntrinsicElements;
       return (
@@ -256,7 +256,7 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
 
     case 'paragraph':
       return (
-        <p key={keyBase} className={`${textBase} text-foreground/80 leading-relaxed my-2`}>
+        <p key={keyBase} className={`${textBase} text-foreground/85 my-2.5`}>
           {parseInline(token.text, keyBase)}
         </p>
       );
@@ -268,10 +268,10 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
       return (
         <blockquote
           key={keyBase}
-          className="my-3 pl-4 border-l-4 border-accent/60 bg-accent-muted/30 rounded-r-lg py-2.5 pr-3"
+          className="my-3.5 pl-4 border-l-4 border-accent/60 bg-accent-muted/30 rounded-r-xl py-3 pr-4"
         >
           {token.lines.map((l, li) => (
-            <p key={li} className={`${textBase} text-muted leading-relaxed`}>
+            <p key={li} className={`${textBase} text-foreground/80`}>
               {parseInline(l, `${keyBase}-bq${li}`)}
             </p>
           ))}
@@ -280,10 +280,10 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
 
     case 'ul':
       return (
-        <ul key={keyBase} className="my-2 space-y-1 pl-5 list-none">
+        <ul key={keyBase} className="my-2.5 space-y-1.5 pl-5 list-none">
           {token.items.map((item, ii) => (
-            <li key={ii} className={`${textBase} text-foreground/80 leading-relaxed flex gap-2`}>
-              <span className="mt-[0.4em] flex-shrink-0 h-1.5 w-1.5 rounded-full bg-accent/70" />
+            <li key={ii} className={`${textBase} text-foreground/85 flex gap-2.5`}>
+              <span className="mt-[0.55em] flex-shrink-0 h-1.5 w-1.5 rounded-full bg-accent/80" />
               <span>{parseInline(item, `${keyBase}-ul${ii}`)}</span>
             </li>
           ))}
@@ -292,10 +292,10 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
 
     case 'ol':
       return (
-        <ol key={keyBase} className="my-2 space-y-1 pl-5 list-none">
+        <ol key={keyBase} className="my-2.5 space-y-1.5 pl-5 list-none">
           {token.items.map((item, ii) => (
-            <li key={ii} className={`${textBase} text-foreground/80 leading-relaxed flex gap-2.5`}>
-              <span className="flex-shrink-0 font-mono text-xs text-accent-light mt-[0.35em] min-w-[1.25rem]">
+            <li key={ii} className={`${textBase} text-foreground/85 flex gap-2.5`}>
+              <span className="flex-shrink-0 font-mono text-xs sm:text-sm text-accent-light mt-[0.22em] min-w-[1.25rem]">
                 {ii + 1}.
               </span>
               <span>{parseInline(item, `${keyBase}-ol${ii}`)}</span>
@@ -305,18 +305,18 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
       );
 
     case 'hr':
-      return <hr key={keyBase} className="my-4 border-t border-border/50" />;
+      return <hr key={keyBase} className="my-5 border-t border-border/50" />;
 
     case 'table':
       return (
-        <div key={keyBase} className="my-3 overflow-x-auto rounded-xl border border-border/60">
-          <table className="w-full text-xs text-left">
+        <div key={keyBase} className="my-4 overflow-x-auto rounded-xl border border-border/60">
+          <table className="w-full text-xs sm:text-sm text-left">
             <thead className="bg-surface-2 border-b border-border/60">
               <tr>
                 {token.header.map((h, hi) => (
                   <th
                     key={hi}
-                    className="px-3 py-2 font-semibold text-foreground/90 whitespace-nowrap"
+                    className="px-3.5 py-2.5 font-semibold text-foreground/95 whitespace-nowrap"
                   >
                     {parseInline(h, `${keyBase}-th${hi}`)}
                   </th>
@@ -330,7 +330,7 @@ function renderBlock(token: BlockToken, idx: number, size: 'sm' | 'base'): React
                   className="border-b border-border/30 last:border-0 hover:bg-surface-2/60 transition-colors"
                 >
                   {row.map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2 text-foreground/75">
+                    <td key={ci} className="px-3.5 py-2.5 text-foreground/80">
                       {parseInline(cell, `${keyBase}-td${ri}-${ci}`)}
                     </td>
                   ))}

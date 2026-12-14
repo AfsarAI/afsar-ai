@@ -21,7 +21,7 @@
     "id": "in_scope_04",
     "question": "What is Afsar's GPA at IIT Madras?",
     "expected_behavior": "answer_from_portfolio",
-    "required_keywords": ["8.05"]
+    "required_keywords": ["8.11"]
   },
   {
     "id": "in_scope_05",

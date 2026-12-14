@@ -67,46 +67,46 @@ export function AdminLoginView({
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-12 relative">
-      <div className="w-full max-w-md space-y-6">
+      <div className="w-full max-w-lg space-y-6">
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-muted hover:text-foreground transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-4 w-4" />
             <span>Back to Portfolio</span>
           </Link>
-          <span className="text-[11px] font-mono text-muted px-2.5 py-1 rounded-full bg-surface-1 border border-border">
+          <span className="text-xs font-mono text-muted px-3 py-1 rounded-full bg-surface-1 border border-white/[0.08]">
             Owner Only · @{allowedOwner}
           </span>
         </div>
 
-        <Card className="p-6 sm:p-8 border-border bg-surface-1/95 shadow-2xl space-y-6">
-          <div className="space-y-2 text-center">
-            <div className="mx-auto h-11 w-11 rounded-2xl bg-accent/15 border border-accent/30 flex items-center justify-center text-accent-light">
+        <Card className="p-7 sm:p-9 border-white/[0.09] bg-[#0e1118]/95 shadow-2xl space-y-6">
+          <div className="space-y-2.5 text-center">
+            <div className="mx-auto h-12 w-12 rounded-2xl bg-accent/15 border border-accent/35 flex items-center justify-center text-accent-light">
               <Lock className="h-5 w-5" />
             </div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-accent-light uppercase tracking-wider">
-              <Sparkles className="h-3 w-3" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-accent-light uppercase tracking-wider">
+              <Sparkles className="h-3.5 w-3.5" />
               <span>Git-Backed Content Studio</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
               Owner Studio Access
             </h1>
-            <p className="text-xs text-muted leading-relaxed">
-              Sign in to manage projects, profile details, resume, and RAG knowledge directly in GitHub.
+            <p className="text-sm text-muted leading-relaxed">
+              Sign in to preview live sections, edit portfolio markdown safely, and publish verified updates to GitHub.
             </p>
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-sm text-red-300 flex items-start gap-2.5">
+              <AlertCircle className="h-4.5 w-4.5 flex-shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {!authConfigured ? (
-            <div className="p-4 rounded-xl bg-surface-2 border border-border space-y-2 text-xs text-muted">
+            <div className="p-5 rounded-xl bg-surface-2 border border-border space-y-2 text-sm text-muted">
               <p className="font-semibold text-foreground">Studio Authentication Not Configured</p>
               <p className="leading-relaxed">
                 Set <code className="text-accent-light font-mono">ADMIN_PASSWORD</code> and{' '}
@@ -120,8 +120,8 @@ export function AdminLoginView({
             <div className="space-y-4">
               {oauthEnabled && (
                 <a href="/api/admin/auth/github" className="block">
-                  <Button variant="primary" size="md" className="w-full gap-2 text-xs font-semibold">
-                    <Github className="h-4 w-4" />
+                  <Button variant="primary" size="lg" className="w-full h-11 gap-2 text-sm font-semibold">
+                    <Github className="h-4.5 w-4.5" />
                     <span>Sign in with GitHub (@{allowedOwner})</span>
                   </Button>
                 </a>
@@ -130,7 +130,7 @@ export function AdminLoginView({
               {oauthEnabled && passphraseEnabled && (
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-border" />
-                  <span className="flex-shrink mx-3 text-[10px] font-mono uppercase text-muted">
+                  <span className="flex-shrink mx-3 text-xs font-mono uppercase text-muted">
                     or owner passphrase
                   </span>
                   <div className="flex-grow border-t border-border" />
@@ -142,12 +142,12 @@ export function AdminLoginView({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="admin-passphrase"
-                      className="text-[11px] font-mono uppercase tracking-wider text-muted block"
+                      className="text-xs font-mono uppercase tracking-wider text-muted block"
                     >
                       Owner Passphrase
                     </label>
                     <div className="relative">
-                      <KeyRound className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                      <KeyRound className="h-4 w-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         id="admin-passphrase"
                         type="password"
@@ -156,7 +156,7 @@ export function AdminLoginView({
                         placeholder="Enter owner passphrase"
                         autoComplete="current-password"
                         required
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-2 border border-border text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                        className="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-2 border border-white/[0.1] text-base text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                       />
                     </div>
                   </div>
@@ -164,9 +164,9 @@ export function AdminLoginView({
                   <Button
                     type="submit"
                     variant="accent"
-                    size="md"
+                    size="lg"
                     disabled={isSubmitting || !passphrase.trim()}
-                    className="w-full text-xs font-semibold"
+                    className="w-full h-11 text-sm font-semibold"
                   >
                     {isSubmitting ? 'Verifying Credentials...' : 'Unlock Studio'}
                   </Button>
