@@ -80,7 +80,9 @@ export function Navbar({
     >
       <nav
         aria-label="Primary navigation"
-        className={`mx-auto max-w-7xl rounded-2xl px-3.5 sm:px-5 py-2.5 transition-all duration-300 flex items-center justify-between gap-2 sm:gap-3 border ${
+        className={`mx-auto ${
+          viewMode === 'explore' ? 'max-w-[1400px]' : 'max-w-7xl'
+        } rounded-2xl px-3.5 sm:px-5 py-2.5 transition-all duration-300 flex items-center justify-between gap-2 sm:gap-3 border ${
           scrolled
             ? 'bg-[#090a0f]/90 backdrop-blur-2xl border-white/[0.11] shadow-[0_18px_50px_-15px_rgba(0,0,0,0.85)]'
             : 'bg-[#090a0f]/75 backdrop-blur-xl border-white/[0.08] shadow-lg shadow-black/40'
@@ -105,7 +107,7 @@ export function Navbar({
             </span>
             <span
               className={`text-[11px] text-muted font-mono tracking-wider whitespace-nowrap ${
-                viewMode === 'explore' ? 'hidden 2xl:inline' : 'hidden sm:inline'
+                viewMode === 'explore' ? 'hidden' : 'hidden sm:inline'
               }`}
             >
               Portfolio Assistant
@@ -158,7 +160,7 @@ export function Navbar({
 
         {/* Center-Right: Desktop Section Links (Explore Mode) */}
         {viewMode === 'explore' && (
-          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
+          <div className="hidden lg:flex flex-1 justify-center items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
             {sectionLinks.map((link) => {
               const isActive = activeSectionId === link.href;
               return (
@@ -167,7 +169,7 @@ export function Navbar({
                   type="button"
                   onClick={() => handleSectionClick(link.href)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`px-2 xl:px-3 py-1.5 rounded-lg text-[13px] xl:text-sm font-medium whitespace-nowrap transition-all border ${
+                  className={`px-2 xl:px-2.5 py-1.5 rounded-lg text-[12px] xl:text-[13px] font-medium whitespace-nowrap flex-shrink-0 transition-all border ${
                     isActive
                       ? 'bg-accent/15 text-foreground font-semibold border-accent/35 shadow-sm shadow-accent/10'
                       : 'border-transparent text-muted hover:text-foreground hover:bg-white/[0.05]'

@@ -14,20 +14,16 @@ import {
   MessageCircle,
   Sparkles,
   CheckCircle2,
+  AlertCircle,
   Globe,
+  ChevronDown,
+  Loader2,
+  Award,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ParsedContact, ParsedLinks } from '@/lib/content/schema';
-
-type FeedbackCategory = 'feedback' | 'broken_link' | 'collaboration' | 'general';
-
-const CATEGORIES: { id: FeedbackCategory; label: string; icon: string }[] = [
-  { id: 'feedback', label: 'General Feedback', icon: '💡' },
-  { id: 'broken_link', label: 'Broken Link / Issue', icon: '⚠️' },
-  { id: 'collaboration', label: 'Project / Collaboration', icon: '🤝' },
-  { id: 'general', label: 'Just Saying Hi', icon: '👋' },
-];
+import { CONTACT_TOPICS, ContactTopic } from '@/lib/contact/validation';
 
 interface ContactSectionProps {
   contact: ParsedContact;
@@ -41,6 +37,7 @@ function getPlatformIcon(platform: string) {
   if (platform === 'github') return Github;
   if (platform === 'linkedin') return Linkedin;
   if (platform === 'leetcode') return Terminal;
+  if (platform === 'codolio') return Award;
   return Globe;
 }
 
@@ -54,13 +51,16 @@ export function ContactSection({
   const [copiedEmail, setCopiedEmail] = React.useState<string | null>(null);
 
   const [name, setName] = React.useState('');
-  const [contactInfo, setContactInfo] = React.useState('');
-  const [category, setCategory] = React.useState<FeedbackCategory>('feedback');
+  const [replyContact, setReplyContact] = React.useState('');
+  const [topic, setTopic] = React.useState<ContactTopic>('General Feedback');
   const [message, setMessage] = React.useState('');
-  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [websiteHoneypot, setWebsiteHoneypot] = React.useState('');
+  const [isSendingEmail, setIsSendingEmail] = React.useState(false);
+  const [statusBanner, setStatusBanner] = React.useState<{
+    type: 'success' | 'error' | 'info';
+    text: string;
+  } | null>(null);
 
-  const primaryEmail = contact.emails[0]?.address || '';
-  const ccEmail = contact.emails[1]?.address || '';
   const socialLinks = links.links.filter((l) => !l.url.startsWith('mailto:'));
   const shortName = ownerName.split(/\s+/).pop() || ownerName;
 
@@ -70,73 +70,90 @@ export function ContactSection({
     setTimeout(() => setCopiedEmail(null), 2000);
   };
 
-  const constructPayload = () => {
-    const categoryObj = CATEGORIES.find((c) => c.id === category);
-    const categoryTitle = categoryObj ? `${categoryObj.icon} ${categoryObj.label}` : category;
-    const senderName = name.trim() || 'Visitor';
-    const senderContact = contactInfo.trim() || 'Not specified';
-    const body = message.trim() || `Hello ${shortName}!`;
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSendingEmail) return;
 
-    return { categoryTitle, senderName, senderContact, body };
+    const trimmedMsg = message.trim();
+    if (trimmedMsg.length < 10) {
+      setStatusBanner({
+        type: 'error',
+        text: 'Please enter at least 10 characters in your message before sending.',
+      });
+      return;
+    }
+
+    setIsSendingEmail(true);
+    setStatusBanner(null);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic,
+          name: name.trim(),
+          replyContact: replyContact.trim(),
+          message: trimmedMsg,
+          website: websiteHoneypot,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatusBanner({
+          type: 'error',
+          text:
+            data.error ||
+            'Could not send email right now. Please try WhatsApp or copy my email directly.',
+        });
+        return;
+      }
+
+      setStatusBanner({
+        type: 'success',
+        text:
+          data.message ||
+          `Your message has been delivered to ${ownerName}! Thank you for reaching out.`,
+      });
+      setMessage('');
+    } catch {
+      setStatusBanner({
+        type: 'error',
+        text: 'Network error while sending email. Please try WhatsApp or copy my email.',
+      });
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
-  const handleSendWhatsApp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) {
-      setStatusMessage('Please enter a short message or feedback.');
-      return;
-    }
-    if (!contact.whatsappUrl) {
-      setStatusMessage('WhatsApp contact is not configured. Please use Email.');
+  const handleSendWhatsApp = () => {
+    const trimmedMsg = message.trim();
+    if (trimmedMsg.length < 4) {
+      setStatusBanner({
+        type: 'error',
+        text: 'Please enter a short message or feedback before opening WhatsApp.',
+      });
       return;
     }
 
-    const { categoryTitle, senderName, senderContact, body } = constructPayload();
+    const whatsappBase = contact.whatsappUrl || 'https://wa.me/918604766241';
+    const senderName = name.trim() || 'Visitor';
+    const senderContact = replyContact.trim() || 'Not specified';
+
     const formattedText =
       `*Portfolio Message & Feedback*\n\n` +
-      `*Type:* ${categoryTitle}\n` +
+      `*Topic:* ${topic}\n` +
       `*From:* ${senderName}\n` +
       `*Contact:* ${senderContact}\n\n` +
-      `*Message:*\n${body}`;
+      `*Message:*\n${trimmedMsg}`;
 
-    const url = `${contact.whatsappUrl}?text=${encodeURIComponent(formattedText)}`;
-    setStatusMessage('Redirecting to WhatsApp...');
-    setTimeout(() => {
-      window.open(url, '_blank', 'noopener,noreferrer');
-      setStatusMessage('WhatsApp opened! Click send in your WhatsApp window.');
-    }, 400);
-  };
-
-  const handleSendEmail = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) {
-      setStatusMessage('Please enter a short message or feedback.');
-      return;
-    }
-    if (!primaryEmail) {
-      setStatusMessage('No email address configured.');
-      return;
-    }
-
-    const { categoryTitle, senderName, senderContact, body } = constructPayload();
-    const subject = `[Portfolio] ${categoryTitle} from ${senderName}`;
-    const mailBody =
-      `Hi ${shortName},\n\n` +
-      `Category: ${categoryTitle}\n` +
-      `Sender Name: ${senderName}\n` +
-      `Sender Contact: ${senderContact}\n\n` +
-      `Message / Feedback:\n${body}`;
-
-    const ccQuery = ccEmail ? `cc=${encodeURIComponent(ccEmail)}&` : '';
-    const mailtoUrl = `mailto:${primaryEmail}?${ccQuery}subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(mailBody)}`;
-
-    setStatusMessage('Opening your email client...');
-    setTimeout(() => {
-      window.location.href = mailtoUrl;
-      setStatusMessage('Email client triggered!');
-    }, 400);
+    const url = `${whatsappBase}?text=${encodeURIComponent(formattedText)}`;
+    setStatusBanner({
+      type: 'info',
+      text: `Opening WhatsApp with your pre-filled message to ${shortName}...`,
+    });
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -242,7 +259,7 @@ export function ContactSection({
 
           {/* Verified Social Profiles Grid */}
           {socialLinks.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {socialLinks.map((link) => {
                 const Icon = getPlatformIcon(link.platform);
                 return (
@@ -274,60 +291,76 @@ export function ContactSection({
           )}
         </div>
 
-        {/* Right Form: Interactive Feedback & Direct Message */}
+        {/* Right Form: Sleek Topic Dropdown + Automatic Resend Email & WhatsApp */}
         <div className="lg:col-span-6">
-          <Card className="p-6 sm:p-8 border-white/[0.08] shadow-xl relative overflow-hidden bg-surface-1/95">
-            <div className="space-y-5">
+          <Card className="p-6 sm:p-8 border-white/[0.09] shadow-xl relative overflow-hidden bg-surface-1/95">
+            <form onSubmit={handleSendEmail} className="space-y-5" noValidate>
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-xl font-bold text-foreground">
                     Send Message or Feedback
                   </h3>
                   <p className="text-sm text-muted mt-1">
-                    Choose a topic and send directly via WhatsApp or Email.
+                    Send an instant background email or open a pre-filled WhatsApp message.
                   </p>
                 </div>
-                <div className="h-9 w-9 rounded-full bg-emerald/15 text-emerald-light flex items-center justify-center flex-shrink-0 border border-emerald/25">
-                  <MessageCircle className="h-4.5 w-4.5" />
+                <div className="h-10 w-10 rounded-full bg-accent/15 text-accent-light flex items-center justify-center flex-shrink-0 border border-accent/25">
+                  <Mail className="h-4.5 w-4.5" />
                 </div>
               </div>
 
-              {/* Category Pills */}
-              <div className="space-y-2">
-                <label className="text-xs font-mono uppercase tracking-wider text-muted block">
+              {/* Hidden Honeypot against automated spam */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="contact-website-hp">Website</label>
+                <input
+                  id="contact-website-hp"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={websiteHoneypot}
+                  onChange={(e) => setWebsiteHoneypot(e.target.value)}
+                />
+              </div>
+
+              {/* Accessible Obsidian Topic Dropdown */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="feedback-topic"
+                  className="text-xs font-mono uppercase tracking-wider text-muted block"
+                >
                   Select Topic
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {CATEGORIES.map((c) => {
-                    const active = category === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setCategory(c.id)}
-                        className={`px-3.5 py-2.5 rounded-xl text-sm font-medium text-left border transition-all flex items-center gap-2.5 ${
-                          active
-                            ? 'border-accent bg-accent/15 text-accent-light shadow-sm shadow-accent/10 font-semibold'
-                            : 'border-white/[0.08] bg-surface-2/60 text-muted hover:text-foreground hover:border-border-hover'
-                        }`}
-                      >
-                        <span>{c.icon}</span>
-                        <span className="truncate">{c.label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="relative">
+                  <select
+                    id="feedback-topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value as ContactTopic)}
+                    className="w-full h-11 pl-3.5 pr-10 rounded-xl bg-surface-2 border border-white/[0.1] text-sm font-medium text-foreground appearance-none focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors cursor-pointer"
+                  >
+                    {CONTACT_TOPICS.map((t) => (
+                      <option key={t} value={t} className="bg-[#13161c] text-foreground">
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="h-4 w-4 text-muted pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
-              {/* Name & Contact Info */}
+              {/* Optional Name & Reply Contact */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="feedback-name" className="text-xs font-mono uppercase tracking-wider text-muted block">
+                  <label
+                    htmlFor="feedback-name"
+                    className="text-xs font-mono uppercase tracking-wider text-muted block"
+                  >
                     Your Name <span className="text-muted/60">(Optional)</span>
                   </label>
                   <input
                     id="feedback-name"
                     type="text"
+                    maxLength={100}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Recruiter / Engineer"
@@ -336,14 +369,18 @@ export function ContactSection({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="feedback-contact" className="text-xs font-mono uppercase tracking-wider text-muted block">
+                  <label
+                    htmlFor="feedback-contact"
+                    className="text-xs font-mono uppercase tracking-wider text-muted block"
+                  >
                     Email or Phone <span className="text-muted/60">(Optional)</span>
                   </label>
                   <input
                     id="feedback-contact"
                     type="text"
-                    value={contactInfo}
-                    onChange={(e) => setContactInfo(e.target.value)}
+                    maxLength={160}
+                    value={replyContact}
+                    onChange={(e) => setReplyContact(e.target.value)}
                     placeholder="e.g. your@email.com"
                     className="w-full h-11 px-3.5 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors"
                   />
@@ -352,19 +389,29 @@ export function ContactSection({
 
               {/* Message Textarea */}
               <div className="space-y-1.5">
-                <label htmlFor="feedback-message" className="text-xs font-mono uppercase tracking-wider text-muted block">
-                  Your Message / Feedback <span className="text-rose-400">*</span>
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="feedback-message"
+                    className="text-xs font-mono uppercase tracking-wider text-muted block"
+                  >
+                    Your Message / Feedback <span className="text-rose-400">*</span>
+                  </label>
+                  <span className="text-[11px] font-mono text-muted/75">
+                    {message.trim().length} / 2000
+                  </span>
+                </div>
                 <textarea
                   id="feedback-message"
                   rows={4}
+                  maxLength={2000}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={
-                    category === 'broken_link'
+                    topic === 'Broken Link / Issue'
                       ? 'Please describe the broken link or issue you encountered...'
-                      : category === 'collaboration'
-                      ? 'Tell me about the project, research, or role you want to discuss...'
+                      : topic === 'Project / Collaboration' ||
+                        topic === 'Hiring / Role Opportunity'
+                      ? 'Tell me about the project, role, or research collaboration...'
                       : 'Share your thoughts, suggestions, or greetings...'
                   }
                   className="w-full p-3.5 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors resize-none"
@@ -372,48 +419,61 @@ export function ContactSection({
                 />
               </div>
 
-              {/* Status Banner */}
-              {statusMessage && (
-                <div className="p-3 rounded-xl bg-surface-2 border border-white/[0.09] text-sm text-foreground flex items-center gap-2.5 animate-in fade-in duration-200">
-                  <CheckCircle2 className="h-4.5 w-4.5 text-emerald-light flex-shrink-0" />
-                  <span>{statusMessage}</span>
+              {/* Inline Status Banner */}
+              {statusBanner && (
+                <div
+                  role="status"
+                  className={`p-3.5 rounded-xl border text-sm flex items-start gap-2.5 animate-in fade-in duration-200 ${
+                    statusBanner.type === 'success'
+                      ? 'bg-emerald/12 border-emerald/35 text-emerald-light'
+                      : statusBanner.type === 'error'
+                      ? 'bg-red-500/12 border-red-500/35 text-red-300'
+                      : 'bg-surface-2 border-white/[0.1] text-foreground'
+                  }`}
+                >
+                  {statusBanner.type === 'error' ? (
+                    <AlertCircle className="h-4.5 w-4.5 flex-shrink-0 mt-0.5" />
+                  ) : (
+                    <CheckCircle2 className="h-4.5 w-4.5 text-emerald-light flex-shrink-0 mt-0.5" />
+                  )}
+                  <span className="leading-relaxed">{statusBanner.text}</span>
                 </div>
               )}
 
-              {/* Action Buttons */}
+              {/* Action Buttons: Primary Automatic Background Email + Secondary WhatsApp */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {contact.whatsappUrl && (
-                  <Button
-                    type="button"
-                    variant="emerald"
-                    size="lg"
-                    onClick={handleSendWhatsApp}
-                    className="w-full h-11 gap-2 text-sm"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Send via WhatsApp</span>
-                  </Button>
-                )}
+                <Button
+                  type="submit"
+                  variant="accent"
+                  size="lg"
+                  disabled={isSendingEmail}
+                  className="w-full h-11 gap-2 text-sm font-semibold"
+                >
+                  {isSendingEmail ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  <span>{isSendingEmail ? 'Sending Email...' : 'Send Email'}</span>
+                </Button>
 
                 <Button
                   type="button"
                   variant="secondary"
                   size="lg"
-                  onClick={handleSendEmail}
-                  className={`w-full h-11 gap-2 text-sm hover:border-accent/40 ${
-                    contact.whatsappUrl ? '' : 'sm:col-span-2'
-                  }`}
+                  onClick={handleSendWhatsApp}
+                  className="w-full h-11 gap-2 text-sm border-emerald/30 text-emerald-light hover:bg-emerald/15 hover:border-emerald/50"
                 >
-                  <Mail className="h-4 w-4 text-accent-light" />
-                  <span>Send via Email</span>
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Send via WhatsApp</span>
                 </Button>
               </div>
 
               <div className="flex items-center justify-between text-xs text-muted/80 pt-1">
-                <span>Direct delivery to {ownerName}</span>
-                <span className="font-mono">Instant &amp; Secure</span>
+                <span>Direct background delivery to {ownerName}</span>
+                <span className="font-mono">No Redirect · Rate-Limited</span>
               </div>
-            </div>
+            </form>
           </Card>
         </div>
       </div>

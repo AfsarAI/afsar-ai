@@ -165,6 +165,7 @@ function deriveHandleFromUrl(platform: string, url: string): string | undefined 
     const parsed = new URL(url);
     const parts = parsed.pathname.split('/').filter(Boolean);
     if (platform === 'github' && parts[0]) return `@${parts[0]}`;
+    if (platform === 'codolio' && parts.length >= 1) return `@${parts[parts.length - 1]}`;
     if (platform === 'linkedin' && parts.length >= 2) return `${parts[0]}/${parts[1]}`;
     if (platform === 'leetcode' && parts.length >= 1) return parts[parts.length - 1];
     if (parts.length > 0) return parts[parts.length - 1];
@@ -177,6 +178,7 @@ function deriveHandleFromUrl(platform: string, url: string): string | undefined 
 function normalizePlatformSlug(label: string, url: string): string {
   const lower = label.toLowerCase();
   if (lower.includes('github')) return 'github';
+  if (lower.includes('codolio')) return 'codolio';
   if (lower.includes('linkedin')) return 'linkedin';
   if (lower.includes('leetcode')) return 'leetcode';
   if (lower.includes('primary') && lower.includes('email')) return 'email';

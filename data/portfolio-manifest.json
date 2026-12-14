@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T06:10:50.727Z",
+  "generatedAt": "2026-12-14T07:08:01.833Z",
   "owner": {
     "name": "Mohd Afsar",
     "shortName": "Afsar",
@@ -126,6 +126,12 @@
       "available": true
     },
     {
+      "id": "codolio",
+      "label": "Codolio",
+      "title": "Codolio Coding Profile",
+      "available": true
+    },
+    {
       "id": "projects",
       "label": "Projects",
       "title": "Featured Projects",
@@ -168,6 +174,12 @@
       "label": "GitHub",
       "url": "https://github.com/AfsarAI",
       "handle": "@AfsarAI"
+    },
+    {
+      "platform": "codolio",
+      "label": "Codolio",
+      "url": "https://codolio.com/profile/afsarai",
+      "handle": "@afsarai"
     },
     {
       "platform": "email",

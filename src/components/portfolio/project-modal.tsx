@@ -20,7 +20,7 @@ export function ProjectModal({ project, open, onOpenChange }: ProjectModalProps)
   const { metadata, content } = project;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-3xl max-h-[88vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange} className="max-w-4xl w-full max-h-[88vh] overflow-y-auto">
       <div className="space-y-6">
         {/* Header */}
         <div className="pr-8">

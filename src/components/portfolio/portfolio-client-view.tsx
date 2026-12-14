@@ -1,16 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { PortfolioData } from '@/lib/content/schema';
+import { PortfolioData, ProjectItem } from '@/lib/content/schema';
 import { Navbar, ViewMode } from './navbar';
 import { ProjectsSection } from './projects-section';
 import { AboutSection } from './about-section';
+import { CodolioShowcase } from './codolio-showcase';
 import { ExperienceSection } from './experience-section';
 import { EducationSection } from './education-section';
 import { SkillsSection } from './skills-section';
 import { AchievementsSection } from './achievements-section';
 import { ContactSection } from './contact-section';
 import { Footer } from './footer';
+import { ProjectModal } from './project-modal';
 import { ScrollReveal } from './scroll-reveal';
 import { SectionProgressTrack } from './section-progress-track';
 import { ChatContainer } from '@/components/ai/chat-container';
@@ -38,7 +40,7 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
   );
 
   const [viewMode, setViewMode] = React.useState<ViewMode>('ask');
-  const [activeProjectId, setActiveProjectId] = React.useState<string | null>(null);
+  const [selectedProject, setSelectedProject] = React.useState<ProjectItem | null>(null);
   const [highlightedSection, setHighlightedSection] = React.useState<string | null>(null);
   const [forcedVisibleSections, setForcedVisibleSections] = React.useState<Record<string, boolean>>({});
   const [activeSectionId, setActiveSectionId] = React.useState<string>(
@@ -47,8 +49,10 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
   const [actionNotification, setActionNotification] = React.useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
-  // Determine initial sidebar visibility on desktop (respect user preference;
-  // stay collapsed on mobile or when visitor has no saved sessions yet)
+  // Prevents intermediate smooth-scroll frames from overwriting the clicked/AI target
+  const navLockRef = React.useRef<{ targetId: string; expiresAt: number } | null>(null);
+
+  // Determine initial sidebar visibility on desktop
   React.useEffect(() => {
     const isDesktop = window.innerWidth >= 1024;
     if (!isDesktop) return;
@@ -65,32 +69,49 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
     }
   }, []);
 
-  // Scroll-spy for Explore Portfolio mode (accurate across tall & bottom sections)
+  // Unified single-source-of-truth Scroll-Spy for Navbar AND SectionProgressTrack
   React.useEffect(() => {
     if (viewMode !== 'explore' || availableSections.length === 0) return;
 
     let rafId: number | null = null;
 
+    const releaseNavLockOnUserScroll = () => {
+      navLockRef.current = null;
+    };
+
     const updateActiveSection = () => {
       rafId = null;
-      const scrollBottom = window.scrollY + window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
 
-      // Highlight final section when scrolled near the bottom
-      if (docHeight - scrollBottom <= 48) {
-        setActiveSectionId(availableSections[availableSections.length - 1].id);
+      // Respect active programmatic smooth-scroll lock until settled
+      const lock = navLockRef.current;
+      if (lock && Date.now() < lock.expiresAt) {
+        setActiveSectionId(lock.targetId);
         return;
       }
+      navLockRef.current = null;
 
-      const triggerOffset = 150;
+      // Trigger line below sticky navbar (top ~34% of viewport) so target sections
+      // near the bottom of the page (like Achievements) don't fall behind by 1 step.
+      const triggerLine = Math.min(340, Math.max(200, Math.round(window.innerHeight * 0.34)));
       let current = availableSections[0].id;
 
       for (const sec of availableSections) {
         const el = document.getElementById(sec.id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.top <= triggerOffset) {
+        if (rect.top <= triggerLine) {
           current = sec.id;
+        }
+      }
+
+      // If scrolled to the very bottom of the page and final section is well inside view, activate it
+      const scrollBottom = window.scrollY + window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight - scrollBottom <= 20) {
+        const lastSec = availableSections[availableSections.length - 1];
+        const lastEl = document.getElementById(lastSec.id);
+        if (lastEl && lastEl.getBoundingClientRect().top <= window.innerHeight * 0.58) {
+          current = lastSec.id;
         }
       }
 
@@ -105,11 +126,15 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
     updateActiveSection();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('wheel', releaseNavLockOnUserScroll, { passive: true });
+    window.addEventListener('touchstart', releaseNavLockOnUserScroll, { passive: true });
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('wheel', releaseNavLockOnUserScroll);
+      window.removeEventListener('touchstart', releaseNavLockOnUserScroll);
     };
   }, [viewMode, availableSections]);
 
@@ -140,19 +165,26 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
   const handleSelectMode = (mode: ViewMode) => {
     setViewMode(mode);
     if (mode === 'explore') {
+      navLockRef.current = null;
       setActiveSectionId(availableSections[0]?.id || 'about');
     }
   };
 
   const handleOpenProject = (projectId: string) => {
     setViewMode('explore');
-    setActiveProjectId(projectId);
     revealSectionImmediately('projects');
     setActiveSectionId('projects');
+    navLockRef.current = { targetId: 'projects', expiresAt: Date.now() + 950 };
+
+    const match = projects.find((p) => p.metadata.id === projectId) || null;
+    if (match) {
+      setSelectedProject(match);
+    }
+
     showNotification(`✦ Opened Project Details`);
     setTimeout(() => {
       const el = document.getElementById('projects');
-      el?.scrollIntoView({ behavior: 'smooth' });
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 100);
   };
 
@@ -160,13 +192,15 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
     setViewMode('explore');
     revealSectionImmediately(sectionId);
     setActiveSectionId(sectionId);
+    navLockRef.current = { targetId: sectionId, expiresAt: Date.now() + 950 };
+
     const formatted = sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
     showNotification(`✦ Navigated to ${formatted}`);
 
     setTimeout(() => {
       const el = document.getElementById(sectionId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         setHighlightedSection(sectionId);
         setTimeout(() => setHighlightedSection(null), 2400);
       }
@@ -196,7 +230,7 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
         </button>
       )}
 
-      {/* Top Navbar with Mode Selector & Scroll-Spy */}
+      {/* Top Navbar with Mode Selector & Unified Scroll-Spy */}
       <Navbar
         manifest={manifest}
         viewMode={viewMode}
@@ -236,8 +270,8 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
 
         {/* MODE 2: EXPLORE PORTFOLIO (SECONDARY EXPERIENCE) */}
         {viewMode === 'explore' && (
-          <div className="animate-in fade-in duration-300 max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-            {/* Sleek vertical section progress track on large desktop viewports */}
+          <div className="animate-in fade-in duration-300 max-w-6xl mx-auto px-4 sm:px-6 lg:pr-60 min-[1640px]:pr-6 pb-20">
+            {/* Unified, enlarged desktop vertical section progress track */}
             <SectionProgressTrack
               sections={availableSections}
               activeSectionId={activeSectionId}
@@ -268,7 +302,7 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               </Button>
             </div>
 
-            {/* 1. About Me / High-Impact Profile Hero (Lead Section) */}
+            {/* 1. About Me / High-Impact Profile Hero (Lead Section — preserved intact) */}
             <ScrollReveal forceVisible>
               <AboutSection
                 about={portfolio.about}
@@ -282,21 +316,36 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               />
             </ScrollReveal>
 
-            {/* 2. Featured Projects */}
+            {/* 2. Interactive Codolio Showcase (@afsarai) */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['projects'] || highlightedSection === 'projects')}
+              forceVisible={Boolean(
+                forcedVisibleSections['codolio'] || highlightedSection === 'codolio'
+              )}
+            >
+              <CodolioShowcase
+                links={portfolio.links}
+                highlighted={highlightedSection === 'codolio'}
+              />
+            </ScrollReveal>
+
+            {/* 3. Featured Projects */}
+            <ScrollReveal
+              forceVisible={Boolean(
+                forcedVisibleSections['projects'] || highlightedSection === 'projects'
+              )}
             >
               <ProjectsSection
                 projects={projects}
-                activeProjectId={activeProjectId}
-                onClearActiveProject={() => setActiveProjectId(null)}
+                onSelectProject={(proj) => setSelectedProject(proj)}
                 highlighted={highlightedSection === 'projects'}
               />
             </ScrollReveal>
 
-            {/* 3. Experience */}
+            {/* 4. Experience */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['experience'] || highlightedSection === 'experience')}
+              forceVisible={Boolean(
+                forcedVisibleSections['experience'] || highlightedSection === 'experience'
+              )}
             >
               <ExperienceSection
                 experience={portfolio.experience}
@@ -304,9 +353,11 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               />
             </ScrollReveal>
 
-            {/* 4. Education */}
+            {/* 5. Education */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['education'] || highlightedSection === 'education')}
+              forceVisible={Boolean(
+                forcedVisibleSections['education'] || highlightedSection === 'education'
+              )}
             >
               <EducationSection
                 education={portfolio.education}
@@ -314,9 +365,11 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               />
             </ScrollReveal>
 
-            {/* 5. Skills */}
+            {/* 6. Skills */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['skills'] || highlightedSection === 'skills')}
+              forceVisible={Boolean(
+                forcedVisibleSections['skills'] || highlightedSection === 'skills'
+              )}
             >
               <SkillsSection
                 skills={portfolio.skills}
@@ -324,9 +377,11 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               />
             </ScrollReveal>
 
-            {/* 6. Achievements */}
+            {/* 7. Achievements */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['achievements'] || highlightedSection === 'achievements')}
+              forceVisible={Boolean(
+                forcedVisibleSections['achievements'] || highlightedSection === 'achievements'
+              )}
             >
               <AchievementsSection
                 achievements={portfolio.achievements}
@@ -361,9 +416,11 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
               );
             })}
 
-            {/* 7. Contact */}
+            {/* 8. Contact */}
             <ScrollReveal
-              forceVisible={Boolean(forcedVisibleSections['contact'] || highlightedSection === 'contact')}
+              forceVisible={Boolean(
+                forcedVisibleSections['contact'] || highlightedSection === 'contact'
+              )}
             >
               <ContactSection
                 contact={portfolio.contact}
@@ -378,6 +435,15 @@ export function PortfolioClientView({ portfolio }: PortfolioClientViewProps) {
           </div>
         )}
       </main>
+
+      {/* Top-Level Project Deep-Dive Modal rendered cleanly outside any ScrollReveal transform */}
+      <ProjectModal
+        project={selectedProject}
+        open={Boolean(selectedProject)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedProject(null);
+        }}
+      />
 
       {/* Floating Mode Return Button when in Explore Mode */}
       {viewMode === 'explore' && (

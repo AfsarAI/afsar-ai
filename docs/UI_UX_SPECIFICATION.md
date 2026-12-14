@@ -56,15 +56,16 @@ The product is an **AI-Native Portfolio Assistant**:
   - Active **Scroll-Spy** indicator highlighting the currently visible section, plus `scroll-padding-top: 7rem` / `scroll-mt-28` preventing anchor clipping under the sticky header.
 - **Section Progression Order**:
   1. **About (`#about` — High-Impact Profile Hero)**: Leads Explore mode for a 5–10 second recruiter scan: verified availability pill, Mohd Afsar name & target role headline (derived from `about.md`), studio-enhanced portrait (`public/images/profile.jpg`), primary CTAs (`View Resume`, `GitHub`, `LinkedIn`, `Ask Afsar AI`), dynamic 5-signal Highlight Strip (IIT Madras + CGPA, SGBC Full-Stack Intern, SIH/ISRO RedactVision, 300+ DSA, Systems count), biography, engineering philosophy, and Core Technical Focus pillars.
-  2. **Projects (`#projects`)**: Dynamic category/tag filters + scaling search filter (`6+` projects), non-duplicated descriptions, readable tech pills, and `Deep Dive & Architecture` modal.
-  3. **Experience (`#experience`)**: Work history and student leadership with readable highlights and tech tags.
-  4. **Education (`#education`)**: IIT Madras B.S. in Data Science (with prominent CGPA card) and JNV.
-  5. **Skills (`#skills`)**: Categorized technology cards with high-contrast pills.
-  6. **Achievements (`#achievements`)**: Competitive programming, national hackathons (ISRO SIH), and academic/leadership milestones.
-  7. **Contact (`#contact`)**: Copyable verified emails, social profile cards, and direct WhatsApp/Email feedback form.
-- **Progressive Scroll Reveal & Progress Track**:
+  2. **Codolio (`#codolio` — Coding & Developer Profile)**: Interactive tabbed showcase (`Problem Solving` | `Development`) for `@afsarai` with verified platform links (`LeetCode`, `CodeForces`, `GeeksforGeeks`, `CodeChef`, `HackerRank`, `AtCoder`, `GitHub`), `#` focus tags, saved local card previews (`codolio-problem-solving-card.png`, `codolio-dev-card.png`), and a toggle between the default `Obsidian Card` and `Live Codolio Card` iframe with external links.
+  3. **Projects (`#projects`)**: Dynamic category/tag filters + scaling search filter (`6+` projects), non-duplicated descriptions, readable tech pills, and viewport-portaled `ProjectModal` (`createPortal(..., document.body)`) so deep-dive architecture dialogs always center cleanly above the sticky navbar.
+  4. **Experience (`#experience`)**: Work history and student leadership with readable highlights and tech tags.
+  5. **Education (`#education`)**: IIT Madras B.S. in Data Science (with prominent CGPA card) and JNV.
+  6. **Skills (`#skills`)**: Categorized technology cards with high-contrast pills.
+  7. **Achievements (`#achievements`)**: Competitive programming, national hackathons (ISRO SIH), and academic/leadership milestones.
+  8. **Contact (`#contact`)**: Copyable verified emails, social profile cards, an accessible Obsidian Topic Dropdown (`General Feedback`, `Project / Collaboration`, `Hiring / Role Opportunity`, `Broken Link / Issue`, `Just Saying Hi`), and dual delivery via background **`POST /api/contact`** (Resend API with Zod validation, honeypot, and IP rate limiting) or pre-filled **WhatsApp** redirect.
+- **Progressive Scroll Reveal & Unified Progress Track**:
   - GPU-accelerated `ScrollReveal` (`IntersectionObserver` + `prefers-reduced-motion` support + instant force-reveal on anchor jumps and AI `openSection`/`openProject` navigation).
-  - Sleek vertical `SectionProgressTrack` rail on desktop (`xl+`) reflecting scroll progress and section jumping.
+  - Enlarged desktop `SectionProgressTrack` (`min-w-[195px]`, `text-sm` labels, `h-3 w-3` glowing active dots, `lg+`) sharing a single unified scroll-spy source of truth (with smooth-scroll navigation locking) alongside `Navbar`.
   - Floating bottom-right `Ask Afsar AI` button to return to chat anytime without losing session state.
 
 ---

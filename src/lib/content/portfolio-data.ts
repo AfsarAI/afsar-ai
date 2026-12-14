@@ -35,6 +35,7 @@ const CORE_PROFILE_IDS = new Set([
 const SECTION_LABEL_OVERRIDES: Record<string, string> = {
   projects: 'Projects',
   about: 'About',
+  codolio: 'Codolio',
   experience: 'Experience',
   education: 'Education',
   skills: 'Skills',
@@ -113,6 +114,7 @@ export function loadPortfolioData(contentRoot: string = getDefaultContentDir()):
 
   const orderedSectionIds = [
     'about',
+    'codolio',
     'projects',
     'experience',
     'education',
@@ -124,6 +126,7 @@ export function loadPortfolioData(contentRoot: string = getDefaultContentDir()):
 
   const sectionTitleMap: Record<string, string> = {
     about: about.rawItem?.metadata.title || 'About',
+    codolio: 'Codolio Coding Profile',
     projects: 'Featured Projects',
     experience: experience.title,
     education: education.title,
@@ -142,6 +145,8 @@ export function loadPortfolioData(contentRoot: string = getDefaultContentDir()):
     available:
       id === 'projects'
         ? projects.length > 0
+        : id === 'codolio'
+        ? links.links.some((l) => l.platform === 'codolio')
         : Boolean(
             id === 'about'
               ? aboutItem

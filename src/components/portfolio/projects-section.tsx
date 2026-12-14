@@ -10,6 +10,7 @@ interface ProjectsSectionProps {
   projects: ProjectItem[];
   activeProjectId?: string | null;
   onClearActiveProject?: () => void;
+  onSelectProject?: (project: ProjectItem) => void;
   highlighted?: boolean;
   previewMode?: boolean;
 }
@@ -18,6 +19,7 @@ export function ProjectsSection({
   projects,
   activeProjectId,
   onClearActiveProject,
+  onSelectProject,
   highlighted = false,
   previewMode = false,
 }: ProjectsSectionProps) {
@@ -25,15 +27,16 @@ export function ProjectsSection({
   const [activeFilter, setActiveFilter] = React.useState<string>('all');
   const [searchQuery, setSearchQuery] = React.useState('');
 
-  // React to programmatic activeProjectId changes from AI tools
+  // React to programmatic activeProjectId changes from AI tools (only when managing modal locally)
   React.useEffect(() => {
+    if (onSelectProject) return;
     if (activeProjectId) {
       const match = projects.find((p) => p.metadata.id === activeProjectId);
       if (match) {
         setSelectedProject(match);
       }
     }
-  }, [activeProjectId, projects]);
+  }, [activeProjectId, projects, onSelectProject]);
 
   // Derive dynamic filter tabs from actual project metadata & tags
   const filterTabs = React.useMemo(() => {
@@ -173,7 +176,13 @@ export function ProjectsSection({
             <ProjectCard
               key={project.metadata.id}
               project={project}
-              onOpenDetails={(proj) => setSelectedProject(proj)}
+              onOpenDetails={(proj) => {
+                if (onSelectProject) {
+                  onSelectProject(proj);
+                } else {
+                  setSelectedProject(proj);
+                }
+              }}
             />
           ))}
         </div>
@@ -193,12 +202,14 @@ export function ProjectsSection({
         </div>
       )}
 
-      {/* Detailed Project Architecture Modal */}
-      <ProjectModal
-        project={selectedProject}
-        open={Boolean(selectedProject)}
-        onOpenChange={handleCloseModal}
-      />
+      {/* Fallback local modal only when not lifted to top-level PortfolioClientView */}
+      {!onSelectProject && (
+        <ProjectModal
+          project={selectedProject}
+          open={Boolean(selectedProject)}
+          onOpenChange={handleCloseModal}
+        />
+      )}
     </section>
   );
 }

@@ -26,6 +26,9 @@ All secrets and provider configurations are loaded securely via server-side envi
 | `GITHUB_BRANCH` | Target branch for commits (default: `main`) | No | GitHub repo | Yes | Non-sensitive |
 | `GITHUB_OAUTH_CLIENT_ID` | Optional 1-click GitHub OAuth login for `/admin` | Optional | GitHub Developer Settings > OAuth Apps | Yes | Non-sensitive |
 | `GITHUB_OAUTH_CLIENT_SECRET` | Optional GitHub OAuth client secret | Optional | GitHub Developer Settings > OAuth Apps | Yes | Secret |
+| `RESEND_API_KEY` | Powers automatic background email delivery for `POST /api/contact` | Required for Contact form email | [resend.com/api-keys](https://resend.com/api-keys) | Yes (100/day, 3,000/mo) | Secret |
+| `CONTACT_TO_EMAIL` | Destination inbox for Contact form submissions (default: `mohammadafsar786921@gmail.com`) | No | Your email address | Yes | Non-sensitive |
+| `CONTACT_FROM_EMAIL` | Sender address for Contact emails (default: `Afsar AI Portfolio <onboarding@resend.dev>`) | No | Resend verified domain / onboarding | Yes | Non-sensitive |
 
 ---
 

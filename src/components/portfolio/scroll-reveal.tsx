@@ -96,10 +96,10 @@ export function ScrollReveal({
       ref={containerRef}
       style={{
         transitionDelay: visible ? `${delayMs}ms` : '0ms',
-        transform: visible ? 'translate3d(0, 0, 0)' : `translate3d(0, ${offsetY}px, 0)`,
+        transform: visible ? 'none' : `translate3d(0, ${offsetY}px, 0)`,
       }}
-      className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
-        visible ? 'opacity-100' : 'opacity-0'
+      className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        visible ? 'opacity-100' : 'opacity-0 will-change-[opacity,transform]'
       } ${className}`}
     >
       {children}

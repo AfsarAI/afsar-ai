@@ -80,14 +80,16 @@ A valid project body.`;
 });
 
 describe('Portfolio Explore Section Ordering & About Hero Metadata', () => {
-  it('places About first before Projects and reads About Hero metadata from about.md', () => {
+  it('places About first, Codolio second, and Projects third with Codolio link synced', () => {
     const data = loadPortfolioData();
     const availableIds = data.manifest.sections.filter((s) => s.available).map((s) => s.id);
 
     expect(availableIds[0]).toBe('about');
-    expect(availableIds[1]).toBe('projects');
+    expect(availableIds[1]).toBe('codolio');
+    expect(availableIds[2]).toBe('projects');
     expect(availableIds).toEqual([
       'about',
+      'codolio',
       'projects',
       'experience',
       'education',
@@ -95,6 +97,10 @@ describe('Portfolio Explore Section Ordering & About Hero Metadata', () => {
       'achievements',
       'contact',
     ]);
+
+    const codolioLink = data.manifest.externalLinks.find((l) => l.platform === 'codolio');
+    expect(codolioLink?.url).toBe('https://codolio.com/profile/afsarai');
+    expect(codolioLink?.handle).toBe('@afsarai');
 
     expect(data.about.ownerName).toBe('Mohd Afsar');
     expect(data.about.headline).toBe('AI Systems & Full-Stack Software Engineer');
